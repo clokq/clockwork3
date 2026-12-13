@@ -46,6 +46,7 @@ public final class ModuleManager {
         MODULES.add(new ArmorHudModule());
         MODULES.add(new KeystrokesModule());
         MODULES.add(new BuildAssistModule());
+        MODULES.add(new SessionHudModule());
         load();
     }
 
