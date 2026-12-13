@@ -21,6 +21,7 @@ Local build: `gradle build` with JDK 21. Output: `build/libs/clock-client-0.1.0.
 - Xray: configurable ore and storage visibility filters.
 - Freecam: detached camera with speed and tether settings.
 - AntiVanish: local spectator and player-look alerts.
-- Sky: experimental client-side sky tint settings (depends on the 1.21.11 sky-colour hook being available).
+- Sky: experimental client-side sky tint settings.
+- Clockwork Sky: bundled sun and moon textures, enabled by default as a built-in resource pack.
 
 The client is a client-side utility/visualisation mod. It does not claim to bypass server anti-cheat systems.
