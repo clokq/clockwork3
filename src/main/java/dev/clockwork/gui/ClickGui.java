@@ -698,7 +698,7 @@ public final class ClickGui extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit hit = hits.get(i);
-            if (hit.contains(toVirtualX(event.x()), event.y() / guiScale)) {
+            if (hit.contains(toVirtualX(event.x()), toVirtualY(event.y()))) {
                 hit.click().accept(event);
                 if (hit.drag() != null && event.button() == 0) dragging = hit;
                 return true;
