@@ -102,8 +102,8 @@ public final class AmethystFinder extends Module {
 
         List<BlockPos> found = new ArrayList<>();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int minY = Math.max(mc.level.getMinBuildHeight(), -58);
-        int maxY = Math.min(mc.level.getMaxBuildHeight(), 32);
+        int minY = Math.max(mc.level.getMinY(), -58);
+        int maxY = Math.min(mc.level.getMaxY(), 32);
         double rangeSq = range.get() * range.get();
         int limit = markerLimit.i();
 
@@ -141,7 +141,8 @@ public final class AmethystFinder extends Module {
 
         int keepRadius = radius + 2;
         chunkMarkers.keySet().removeIf(key -> {
-            int cx = (int) (key >> 32), cz = (int) key;
+            long packed = key.longValue();
+            int cx = (int) (packed >> 32), cz = (int) packed;
             return Math.abs(cx - playerChunkX) > keepRadius || Math.abs(cz - playerChunkZ) > keepRadius;
         });
         lastScanTick.keySet().retainAll(chunkMarkers.keySet());
