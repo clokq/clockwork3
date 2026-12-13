@@ -61,6 +61,15 @@ public final class ClientHud {
             }
         }
 
+        dev.clockwork.module.impl.SusChunkFinder susChunks = find(dev.clockwork.module.impl.SusChunkFinder.class);
+        if (susChunks != null && susChunks.enabled && susChunks.showHudSetting()) {
+            List<String> lines = susChunks.hudLines();
+            int h = 22 + lines.size() * 12;
+            int[] p = position(susChunks.anchor.value, 218, h, graphics);
+            panel(graphics, p[0], p[1], 218, h, "SUS CHUNKS", lines,
+                    0xFFFF725E, susChunks.opacity.f());
+        }
+
         ChunkInspectorModule inspector = find(ChunkInspectorModule.class);
         if (inspector != null && inspector.enabled) {
             List<String> lines = new ArrayList<>();
