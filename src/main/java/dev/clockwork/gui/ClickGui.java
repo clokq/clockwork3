@@ -54,6 +54,8 @@ public final class ClickGui extends Screen {
     private int contentTop, contentBottom, listTop, settingsTop;
     private int moduleScroll, settingsScroll;
     private String listeningModuleName;
+    private String moduleSearch = "";
+    private boolean searchFocused, activeOnly;
     private final long openedAt = System.currentTimeMillis();
 
     public ClickGui() {
@@ -252,15 +254,62 @@ public final class ClickGui extends Screen {
         private void drawModuleList(GuiGraphics g, int mx, int my) {
         g.fill(listX, contentTop, detailX, contentBottom, 0xD8171921);
 
-        List<Module> modules = ModuleManager.in(selectedCategory);
+        List<Module> modules = visibleModules();
         int enabled = 0;
         for (Module module : modules) if (module.enabled) enabled++;
 
-        g.drawString(font, compactLayout ? "MODULES" : "MODULE LIBRARY",
-                listX + 10, contentTop + 11, TEXT, true);
-        String subtitle = enabled + " RUNNING / " + modules.size() + " AVAILABLE";
-        if (!compactLayout) g.drawString(font, fit(subtitle, listW - 20), listX + 10, contentTop + 27, MUTED, false);
-        g.fill(listX + 9, contentTop + 37, detailX - 9, contentTop + 38, 0xFF37323A);
+        // Search field stays in the module header, so filtering costs no vertical space.
+        int searchX = listX + 8;
+        int searchY = contentTop + 5;
+        int searchW = Math.max(12, listW - 16);
+        rounded(g, searchX, searchY, searchW, 23, 0xFF151820);
+        border(g, searchX, searchY, searchW, 23, 1,
+                searchFocused ? GOLD : 0xFF393D49);
+        g.drawString(font, "FIND", searchX + 7, searchY + 8, searchFocused ? GOLD : MUTED, true);
+        String queryText = moduleSearch.isEmpty()
+                ? (compactLayout ? "Type to search" : "Type to filter modules")
+                : moduleSearch + (searchFocused ? "_" : "");
+        int clearSpace = moduleSearch.isEmpty() ? 0 : 17;
+        g.drawString(font, fit(queryText, searchW - 43 - clearSpace),
+                searchX + 39, searchY + 8, moduleSearch.isEmpty() ? MUTED : TEXT, false);
+
+        hits.add(new Hit(searchX, searchY, searchW, 23, event -> {
+            if (event.button() == 1) {
+                moduleSearch = "";
+                activeOnly = false;
+                moduleScroll = 0;
+                selectedModuleName = null;
+                searchFocused = true;
+            } else {
+                searchFocused = true;
+            }
+        }, null));
+        if (!moduleSearch.isEmpty() && searchW >= 64) {
+            hits.add(new Hit(searchX + searchW - 19, searchY + 2, 17, 19, event -> {
+                moduleSearch = "";
+                moduleScroll = 0;
+                selectedModuleName = null;
+                searchFocused = true;
+            }, null));
+            g.drawCenteredString(font, "X", searchX + searchW - 10, searchY + 9, MUTED);
+        }
+
+        String subtitle = enabled + " ACTIVE / " + modules.size() + " MATCHES";
+        g.drawString(font, fit(subtitle, listW - (listW >= 180 ? 76 : 20)),
+                listX + 10, contentTop + 32, MUTED, false);
+        if (listW >= 180) {
+            int filterW = 58;
+            int filterX = detailX - filterW - 8;
+            pill(g, filterX, contentTop + 28, filterW, 16,
+                    activeOnly ? 0xFF49331F : 0xFF252832,
+                    activeOnly ? "ACTIVE" : "ALL", activeOnly ? GOLD : MUTED);
+            hits.add(new Hit(filterX, contentTop + 27, filterW, 18, event -> {
+                activeOnly = !activeOnly;
+                moduleScroll = 0;
+                selectedModuleName = null;
+            }, null));
+        }
+        g.fill(listX + 9, contentTop + 47, detailX - 9, contentTop + 48, 0xFF37323A);
 
         int visibleHeight = contentBottom - listTop - 6;
         int contentHeight = modules.size() * (cardHeight + cardGap);
@@ -333,14 +382,46 @@ public final class ClickGui extends Screen {
 
         if (modules.isEmpty()) {
             rounded(g, listX + 9, listTop + 8, Math.max(4, listW - 18), 54, CARD);
-            g.drawCenteredString(font, "NO MODULES",
+            g.drawCenteredString(font, "NO MATCHES",
                     listX + listW / 2, listTop + 20, MUTED);
-            g.drawCenteredString(font, "Choose another section.",
+            g.drawCenteredString(font, "Change your search or filter.",
                     listX + listW / 2, listTop + 34, 0xFF77736D);
         }
     }
 
-        private void drawSettings(GuiGraphics g, int mx, int my) {
+    private List<Module> visibleModules() {
+        String query = moduleSearch.trim().toLowerCase(Locale.ROOT);
+        return ModuleManager.in(selectedCategory).stream()
+                .filter(module -> !activeOnly || module.enabled)
+                .filter(module -> query.isEmpty()
+                        || module.name.toLowerCase(Locale.ROOT).contains(query)
+                        || module.description.toLowerCase(Locale.ROOT).contains(query))
+                .toList();
+    }
+
+    private void appendSearchKey(int key) {
+        char value = 0;
+        if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) {
+            value = (char) ('a' + key - GLFW.GLFW_KEY_A);
+        } else if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) {
+            value = (char) ('0' + key - GLFW.GLFW_KEY_0);
+        } else if (key == GLFW.GLFW_KEY_SPACE) {
+            value = ' ';
+        } else if (key == GLFW.GLFW_KEY_MINUS) {
+            value = '-';
+        } else if (key == GLFW.GLFW_KEY_PERIOD) {
+            value = '.';
+        } else if (key == GLFW.GLFW_KEY_SLASH) {
+            value = '/';
+        }
+        if (value != 0 && moduleSearch.length() < 32) {
+            moduleSearch += value;
+            moduleScroll = 0;
+            selectedModuleName = null;
+        }
+    }
+
+    private void drawSettings(GuiGraphics g, int mx, int my) {
         g.fill(detailX, contentTop, frameX + frameW - 9, contentBottom, 0xD5161820);
         Module module = selectedModule();
         if (module == null) {
@@ -601,7 +682,7 @@ public final class ClickGui extends Screen {
     }
 
     private Module selectedModule() {
-        List<Module> modules = ModuleManager.in(selectedCategory);
+        List<Module> modules = visibleModules();
         if (modules.isEmpty()) return null;
         for (Module module : modules) {
             if (module.name.equals(selectedModuleName)) return module;
@@ -740,9 +821,9 @@ public final class ClickGui extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
         if (listeningModuleName != null) {
             Module target = findModule(listeningModuleName);
-            int key = event.key();
             if (key == GLFW.GLFW_KEY_ESCAPE) {
                 listeningModuleName = null;
                 return true;
@@ -759,7 +840,29 @@ public final class ClickGui extends Screen {
             listeningModuleName = null;
             return true;
         }
-        if (event.key() == GLFW.GLFW_KEY_RIGHT_SHIFT || event.key() == GLFW.GLFW_KEY_ESCAPE) {
+        if (searchFocused) {
+            if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
+                searchFocused = false;
+            } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!moduleSearch.isEmpty()) {
+                    moduleSearch = moduleSearch.substring(0, moduleSearch.length() - 1);
+                    moduleScroll = 0;
+                    selectedModuleName = null;
+                }
+            } else if (key == GLFW.GLFW_KEY_DELETE) {
+                moduleSearch = "";
+                moduleScroll = 0;
+                selectedModuleName = null;
+            } else {
+                appendSearchKey(key);
+            }
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_SLASH) {
+            searchFocused = true;
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_RIGHT_SHIFT || key == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;
         }
