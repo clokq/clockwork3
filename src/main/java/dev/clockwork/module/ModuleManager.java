@@ -38,6 +38,7 @@ public final class ModuleManager {
         MODULES.add(new ClientAppearanceModule());
         MODULES.add(new AmethystFinder());
         MODULES.add(new ChunkInspectorModule());
+        MODULES.add(new SusChunkFinder());
         MODULES.add(new CombatHudModule());
         MODULES.add(new ArmorHudModule());
         MODULES.add(new KeystrokesModule());
