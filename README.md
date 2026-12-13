@@ -62,3 +62,10 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - HUD reports distance, practice-range status, yaw/pitch aim offset, total angular offset, crosshair alignment, and vanilla attack cooldown.
 - Optional depth-tested outline highlights the selected candidate.
 - Does not rotate the camera, attack, click, or alter entity movement; no through-wall target rendering.
+
+
+## Reliability fixes in the latest maintenance pass
+- ClickGUI mouse hit-testing, slider dragging, and scrolling now use the inverse of the centred GUI scale transform, so controls stay aligned at custom scales.
+- Freecam transfers mouse-look deltas to its detached camera and exits cleanly if the world/player disappears.
+- Combat Trainer only selects living entities with line of sight; its target selection remains informational and never moves the camera or attacks.
+- Sky tint is hooked into the 1.21.11 environment-attribute probe instead of the removed legacy ClientLevel sky-colour method.
