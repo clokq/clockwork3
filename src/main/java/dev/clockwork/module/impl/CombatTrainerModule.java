@@ -43,7 +43,7 @@ public final class CombatTrainerModule extends Module {
         if (mc.player == null || mc.level == null) return null;
         final Vec3 eyes = mc.player.getEyePosition();
         final Vec3 look = mc.player.getLookAngle().normalize();
-        final double range = practiceRange.get();
+        final double range = 12.0; // scan window; practiceRange remains the coaching threshold
         final double minDot = Math.cos(Math.toRadians(fieldOfView.get() * 0.5));
         return mc.level.getEntitiesOfClass(LivingEntity.class,
                         mc.player.getBoundingBox().inflate(range),
