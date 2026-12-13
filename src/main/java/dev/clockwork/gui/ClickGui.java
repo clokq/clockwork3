@@ -147,7 +147,7 @@ public final class ClickGui extends Screen {
         g.fill(px + 1, fy - 5, px + pw - 1, fy - 4, PANEL_EDGE);
         g.drawString(font, "LMB  Toggle     RMB  Settings     Scroll  Browse",
                 px + 17, fy + 2, MUTED, false);
-        String close = "RIGHT SHIFT  /  ESC  CLOSE";
+        String close = "ESC CLOSE  /  REBIND IN OPTIONS > CONTROLS";
         g.drawString(font, close, px + pw - font.width(close) - 17, fy + 2, ACCENT_DARK, false);
     }
 
