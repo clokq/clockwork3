@@ -46,11 +46,12 @@ public final class ClientHud {
         dev.clockwork.module.impl.CombatTrainerModule trainer =
                 find(dev.clockwork.module.impl.CombatTrainerModule.class);
         if (trainer != null && trainer.enabled) {
-            net.minecraft.world.entity.LivingEntity practiceTarget = trainer.currentTarget();
+            LivingEntity practiceTarget = trainer.selectedTarget();
             List<String> lines = new ArrayList<>();
             String title = practiceTarget == null ? "COMBAT TRAINER" : practiceTarget.getName().getString();
             if (practiceTarget == null) {
-                lines.add("Aim at a living target");
+                lines.add("No target in view cone");
+                lines.add("Scan: 12 blocks");
             } else {
                 double distance = trainer.targetDistance();
                 if (trainer.showDistance.on()) {
@@ -58,15 +59,25 @@ public final class ClientHud {
                 }
                 if (trainer.showRangeStatus.on()) {
                     lines.add(trainer.isInPracticeRange()
-                            ? "Range: IN RANGE (" + String.format(java.util.Locale.ROOT, "%.1f", trainer.practiceRange.get()) + ")"
-                            : "Range: OUTSIDE (" + String.format(java.util.Locale.ROOT, "%.1f", trainer.practiceRange.get()) + ")");
+                            ? "Practice range: IN RANGE"
+                            : "Practice range: TOO FAR");
+                }
+                if (trainer.showAimAngles.on()) {
+                    lines.add(String.format(java.util.Locale.ROOT, "Aim offset: Y %.1f / P %.1f",
+                            trainer.aimYawOffset(), trainer.aimPitchOffset()));
+                    lines.add(String.format(java.util.Locale.ROOT, "Total angle: %.1f degrees", trainer.aimAngle()));
+                }
+                if (trainer.showCrosshairStatus.on()) {
+                    lines.add(trainer.isCrosshairOnSelectedTarget()
+                            ? "Crosshair: ON TARGET"
+                            : "Crosshair: NOT ALIGNED");
                 }
             }
             if (trainer.showCooldown.on()) {
                 int ready = Math.round(client.player.getAttackStrengthScale(0.0f) * 100.0f);
                 lines.add("Attack cooldown: " + ready + "%");
             }
-            int panelWidth = 196;
+            int panelWidth = 210;
             int panelHeight = 22 + lines.size() * 12;
             int[] p = position(trainer.anchor.value, panelWidth, panelHeight, graphics);
             panel(graphics, p[0], p[1], panelWidth, panelHeight, title, lines,
