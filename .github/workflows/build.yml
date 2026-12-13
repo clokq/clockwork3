@@ -1,32 +1,62 @@
-name: CLOCK CLIENT build
+name: CLOCK CLIENT Auto Build
+
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+
 permissions:
-  contents: read
-  actions: read
+  contents: write
+
+concurrency:
+  group: clock-client-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: Build Minecraft 1.21.11 mod
+    name: Build CLOCK CLIENT for Minecraft 1.21.11
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Java 21
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: "21"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.0'
-      - name: Compile and package
+          gradle-version: "9.3.0"
+
+      - name: Build mod
         run: gradle clean build --no-daemon --stacktrace --console=plain
-      - name: Upload mod JAR
+
+      - name: Verify JAR exists
+        run: test -s build/libs/clock-client-0.1.0.jar
+
+      - name: Upload automatic build artifact
         uses: actions/upload-artifact@v4
         with:
           name: CLOCK-CLIENT-1.21.11
           path: build/libs/clock-client-0.1.0.jar
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release for version tags
+        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/libs/clock-client-0.1.0.jar \
+            --title "CLOCK CLIENT $GITHUB_REF_NAME" \
+            --generate-notes
