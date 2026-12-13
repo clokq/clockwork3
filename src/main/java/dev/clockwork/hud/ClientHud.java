@@ -120,6 +120,25 @@ public final class ClientHud {
 
         KeystrokesModule strokes = find(KeystrokesModule.class);
         if (strokes != null && strokes.enabled) drawKeystrokes(graphics, client, strokes, accent);
+
+        dev.clockwork.module.impl.BuildAssistModule buildAssist = find(dev.clockwork.module.impl.BuildAssistModule.class);
+        if (buildAssist != null && buildAssist.enabled) {
+            net.minecraft.world.item.ItemStack selected = buildAssist.selectedBlock(client.player);
+            List<String> lines = new ArrayList<>();
+            String title;
+            if (selected.isEmpty()) {
+                title = "BUILD ASSIST";
+                lines.add("Hold a block to track its count");
+            } else {
+                title = selected.getHoverName().getString();
+                lines.add("In hand: " + selected.getCount());
+                lines.add("Total carried: " + buildAssist.countSelectedBlock(client.player));
+            }
+            int panelWidth = 188;
+            int panelHeight = 22 + lines.size() * 12;
+            int[] p = position(buildAssist.anchor.value, panelWidth, panelHeight, graphics);
+            panel(graphics, p[0], p[1], panelWidth, panelHeight, title, lines, accent, buildAssist.opacity.f());
+        }
     }
 
     private static void drawKeystrokes(GuiGraphics g, Minecraft client, KeystrokesModule module, int accent) {
