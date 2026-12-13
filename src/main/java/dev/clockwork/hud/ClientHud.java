@@ -28,6 +28,29 @@ public final class ClientHud {
         ClientAppearanceModule appearance = find(ClientAppearanceModule.class);
         int accent = appearance == null ? 0xFFE0B66A : 0xFF000000 | appearance.accent.rgb();
 
+        dev.clockwork.module.impl.SessionHudModule session = find(dev.clockwork.module.impl.SessionHudModule.class);
+        if (session != null && session.enabled) {
+            List<String> lines = new ArrayList<>();
+            net.minecraft.core.BlockPos pos = client.player.blockPosition();
+            if (session.showCoordinates.on()) {
+                lines.add("XYZ: " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ());
+            }
+            if (session.showDirection.on()) {
+                lines.add("Facing: " + compassDirection(client.player.getYRot()));
+            }
+            if (session.showSpeed.on()) {
+                net.minecraft.world.phys.Vec3 velocity = client.player.getDeltaMovement();
+                double speed = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) * 20.0;
+                lines.add(String.format(java.util.Locale.ROOT, "Speed: %.2f blocks/s", speed));
+            }
+            if (!lines.isEmpty()) {
+                int width = 190;
+                int height = 22 + lines.size() * 12;
+                int[] p = position(session.anchor.value, width, height, graphics);
+                panel(graphics, p[0], p[1], width, height, "SESSION", lines, accent, session.opacity.f());
+            }
+        }
+
         CombatHudModule combat = find(CombatHudModule.class);
         if (combat != null && combat.enabled) {
             List<String> lines = new ArrayList<>();
@@ -180,6 +203,13 @@ public final class ClientHud {
             int[] p = position(buildAssist.anchor.value, panelWidth, panelHeight, graphics);
             panel(graphics, p[0], p[1], panelWidth, panelHeight, title, lines, accent, buildAssist.opacity.f());
         }
+    }
+
+
+    private static String compassDirection(float yaw) {
+        String[] directions = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        int index = Math.floorMod(Math.round(yaw / 45.0f), 8);
+        return directions[index];
     }
 
     private static void drawKeystrokes(GuiGraphics g, Minecraft client, KeystrokesModule module, int accent) {
