@@ -22,7 +22,7 @@ public final class TotemCounterModule extends Module {
     public int countTotems(Player player) {
         if (player == null) return 0;
         int total = 0;
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.is(Items.TOTEM_OF_UNDYING)) total += stack.getCount();
         }
         if (includeOffhand.on() && player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
