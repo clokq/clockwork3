@@ -40,6 +40,8 @@ public final class ModuleManager {
         MODULES.add(new ChunkInspectorModule());
         MODULES.add(new SusChunkFinder());
         MODULES.add(new CombatHudModule());
+        MODULES.add(new TargetHudModule());
+        MODULES.add(new TotemCounterModule());
         MODULES.add(new ArmorHudModule());
         MODULES.add(new KeystrokesModule());
         load();
