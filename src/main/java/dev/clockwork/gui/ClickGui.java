@@ -1,5 +1,6 @@
 package dev.clockwork.gui;
 
+import dev.clockwork.ClockworkClient;
 import dev.clockwork.module.Category;
 import dev.clockwork.module.Module;
 import dev.clockwork.module.ModuleManager;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -38,9 +40,10 @@ public class ClickGui extends Screen {
         int totalW = cats.length * PANEL_W + (cats.length - 1) * GAP;
         int x = (width - totalW) / 2;
         for (Category c : cats) { panel(g, c, x, 34 + scroll + (int) ((1 - fade) * -12), mx, my); x += PANEL_W + GAP; }
-        g.drawString(font, "CLOCK CLIENT", 10, 9, ACCENT, true);
-        g.drawString(font, "RIGHT SHIFT  /  CLOSE", 10, 20, SUBTEXT, false);
-        g.fill(10, 29, 128, 30, ACCENT_DIM);
+        g.blit(RenderPipelines.GUI_TEXTURED, ClockworkClient.LOGO, 8, 6, 0, 0, 20, 20, 256, 256);
+        g.drawString(font, "CLOCK CLIENT", 32, 9, ACCENT, true);
+        g.drawString(font, "RIGHT SHIFT  /  CLOSE", 32, 20, SUBTEXT, false);
+        g.fill(32, 29, 150, 30, ACCENT_DIM);
     }
 
     private void panel(GuiGraphics g, Category cat, int x, int y, int mx, int my) {
