@@ -44,6 +44,7 @@ public final class ModuleManager {
         MODULES.add(new TotemCounterModule());
         MODULES.add(new ArmorHudModule());
         MODULES.add(new KeystrokesModule());
+        MODULES.add(new BuildAssistModule());
         load();
     }
 
