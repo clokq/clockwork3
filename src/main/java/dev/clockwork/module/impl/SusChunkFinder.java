@@ -29,7 +29,7 @@ public final class SusChunkFinder extends Module {
     private final Num scanDelay = add(new Num("Scan delay (ticks)", 20, 5, 60, 5));
     private final Num maxMarkers = add(new Num("Maximum marked chunks", 6, 1, 16, 1));
     private final Bool drawOutlines = add(new Bool("Draw chunk outlines", true));
-    private final Bool showHud = add(new Bool("Show HUD", true));
+    public final Bool showHud = add(new Bool("Show HUD", true));
     public final Mode anchor = add(new Mode("HUD position", "Top left", "Top right", "Bottom left", "Bottom right"));
     public final Num opacity = add(new Num("HUD opacity", 0.88, 0.35, 1.0, 0.01));
     private final Color markerColor = add(new Color("Candidate colour", 0.985f, 0.9f));
