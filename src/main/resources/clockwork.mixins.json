@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.clockwork.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["KeyboardInputMixin", "BlockMixin", "ClientLevelMixin", "SoundCaptureMixin"],
+  "client": ["KeyboardInputMixin", "BlockMixin", "EnvironmentAttributeProbeMixin", "SoundCaptureMixin"],
   "injectors": { "defaultRequire": 0 }
 }
