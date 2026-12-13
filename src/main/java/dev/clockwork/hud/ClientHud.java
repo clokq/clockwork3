@@ -62,7 +62,7 @@ public final class ClientHud {
         }
 
         dev.clockwork.module.impl.SusChunkFinder susChunks = find(dev.clockwork.module.impl.SusChunkFinder.class);
-        if (susChunks != null && susChunks.enabled && susChunks.showHudSetting()) {
+        if (susChunks != null && susChunks.enabled && susChunks.showHud.on()) {
             List<String> lines = susChunks.hudLines();
             int h = 22 + lines.size() * 12;
             int[] p = position(susChunks.anchor.value, 218, h, graphics);
