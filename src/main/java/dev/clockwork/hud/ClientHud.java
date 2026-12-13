@@ -1,0 +1,134 @@
+package dev.clockwork.hud;
+
+import dev.clockwork.module.ModuleManager;
+import dev.clockwork.module.impl.ArmorHudModule;
+import dev.clockwork.module.impl.ChunkInspectorModule;
+import dev.clockwork.module.impl.ClientAppearanceModule;
+import dev.clockwork.module.impl.CombatHudModule;
+import dev.clockwork.module.impl.KeystrokesModule;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Shared renderer for optional informational overlays. */
+public final class ClientHud {
+    private ClientHud() {}
+
+    public static void render(GuiGraphics graphics) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || client.screen != null) return;
+        ClientAppearanceModule appearance = find(ClientAppearanceModule.class);
+        int accent = appearance == null ? 0xFFE0B66A : 0xFF000000 | appearance.accent.rgb();
+
+        CombatHudModule combat = find(CombatHudModule.class);
+        if (combat != null && combat.enabled) {
+            List<String> lines = new ArrayList<>();
+            if (combat.showCooldown.on()) {
+                int ready = Math.round(client.player.getAttackStrengthScale(0.0f) * 100.0f);
+                lines.add("Attack ready: " + ready + "%");
+            }
+            if (combat.showHitRate.on()) lines.add("Hits / second: " + CombatHudModule.hitsPerSecond());
+            if (!lines.isEmpty()) {
+                int h = 22 + lines.size() * 13;
+                int[] p = position(combat.anchor.value, 142, h, graphics);
+                panel(graphics, p[0], p[1], 142, h, "COMBAT", lines, accent, combat.opacity.f());
+            }
+        }
+
+        ArmorHudModule armor = find(ArmorHudModule.class);
+        if (armor != null && armor.enabled) {
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            String[] labels = {"HELM", "CHEST", "LEGS", "BOOTS"};
+            List<String> lines = new ArrayList<>();
+            for (int i = 0; i < slots.length; i++) {
+                ItemStack stack = client.player.getItemBySlot(slots[i]);
+                if (stack.isEmpty()) {
+                    if (armor.showEmpty.on()) lines.add(labels[i] + ": EMPTY");
+                } else if (stack.isDamageableItem() && stack.getMaxDamage() > 0) {
+                    int remaining = Math.max(0, 100 - Math.round(stack.getDamageValue() * 100.0f / stack.getMaxDamage()));
+                    lines.add(labels[i] + ": " + remaining + "%");
+                } else {
+                    lines.add(labels[i] + ": OK");
+                }
+            }
+            if (!lines.isEmpty()) {
+                int h = 22 + lines.size() * 12;
+                int[] p = position(armor.anchor.value, 142, h, graphics);
+                panel(graphics, p[0], p[1], 142, h, "ARMOUR", lines, accent, armor.opacity.f());
+            }
+        }
+
+        ChunkInspectorModule inspector = find(ChunkInspectorModule.class);
+        if (inspector != null && inspector.enabled) {
+            List<String> lines = new ArrayList<>();
+            lines.add(inspector.summary());
+            if (inspector.showRegion.on()) lines.add(inspector.regionSummary());
+            int h = 22 + lines.size() * 12;
+            int[] p = position(inspector.anchor.value, 218, h, graphics);
+            panel(graphics, p[0], p[1], 218, h,
+                    inspector.isSuspicious() ? "CHUNK CHECK" : "CHUNK INFO",
+                    lines, inspector.isSuspicious() ? 0xFFFF725E : accent, inspector.opacity.f());
+        }
+
+        KeystrokesModule strokes = find(KeystrokesModule.class);
+        if (strokes != null && strokes.enabled) drawKeystrokes(graphics, client, strokes, accent);
+    }
+
+    private static void drawKeystrokes(GuiGraphics g, Minecraft client, KeystrokesModule module, int accent) {
+        int width = 98, height = module.showMouse.on() ? 66 : 44;
+        int[] p = position(module.anchor.value, width, height, g);
+        int x = p[0], y = p[1];
+        g.fill(x, y, x + width, y + height, 0xD914151B);
+        g.fill(x, y, x + 2, y + height, accent);
+        key(g, x + 35, y + 5, "W", client.options.keyUp.isDown(), accent);
+        key(g, x + 11, y + 28, "A", client.options.keyLeft.isDown(), accent);
+        key(g, x + 35, y + 28, "S", client.options.keyDown.isDown(), accent);
+        key(g, x + 59, y + 28, "D", client.options.keyRight.isDown(), accent);
+        if (module.showMouse.on()) {
+            g.fill(x + 11, y + 51, x + 48, y + 63, client.options.keyAttack.isDown() ? accent : 0xFF292C35);
+            g.fill(x + 51, y + 51, x + 88, y + 63, client.options.keyUse.isDown() ? accent : 0xFF292C35);
+            g.drawCenteredString(client.font, "LMB", x + 29, y + 53, 0xFFF2F0E9);
+            g.drawCenteredString(client.font, "RMB", x + 69, y + 53, 0xFFF2F0E9);
+        }
+    }
+
+    private static void key(GuiGraphics g, int x, int y, String label, boolean pressed, int accent) {
+        g.fill(x, y, x + 22, y + 20, pressed ? accent : 0xFF292C35);
+        g.drawCenteredString(Minecraft.getInstance().font, label, x + 11, y + 6, 0xFFF2F0E9);
+    }
+
+    private static void panel(GuiGraphics g, int x, int y, int width, int height,
+                              String title, List<String> lines, int accent, float opacity) {
+        int alpha = Math.max(64, Math.min(245, Math.round(opacity * 255.0f)));
+        g.fill(x, y, x + width, y + height, (alpha << 24) | 0x0011161D);
+        g.fill(x, y, x + 2, y + height, accent);
+        g.drawString(Minecraft.getInstance().font, title, x + 8, y + 6, accent, true);
+        int lineY = y + 19;
+        for (String line : lines) {
+            String clipped = line;
+            while (!clipped.isEmpty() && Minecraft.getInstance().font.width(clipped) > width - 16) {
+                clipped = clipped.substring(0, clipped.length() - 1);
+            }
+            g.drawString(Minecraft.getInstance().font, clipped, x + 8, lineY, 0xFFE3E2DE, false);
+            lineY += 12;
+        }
+    }
+
+    private static int[] position(String anchor, int width, int height, GuiGraphics g) {
+        int screenW = g.guiWidth(), screenH = g.guiHeight();
+        boolean right = anchor.endsWith("right"), bottom = anchor.startsWith("Bottom");
+        int x = right ? screenW - width - 10 : 10;
+        int y = bottom ? screenH - height - 10 : 10;
+        return new int[]{Math.max(4, x), Math.max(4, y)};
+    }
+
+    private static <T extends dev.clockwork.module.Module> T find(Class<T> type) {
+        for (dev.clockwork.module.Module module : ModuleManager.MODULES) {
+            if (type.isInstance(module)) return type.cast(module);
+        }
+        return null;
+    }
+}

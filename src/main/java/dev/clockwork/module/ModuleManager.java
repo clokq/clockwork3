@@ -36,6 +36,11 @@ public final class ModuleManager {
         MODULES.add(new SkyModule());
         MODULES.add(new SoundEspModule());
         MODULES.add(new ClientAppearanceModule());
+        MODULES.add(new AmethystFinder());
+        MODULES.add(new ChunkInspectorModule());
+        MODULES.add(new CombatHudModule());
+        MODULES.add(new ArmorHudModule());
+        MODULES.add(new KeystrokesModule());
         load();
     }
 
