@@ -96,8 +96,8 @@ public final class ClickGui extends Screen {
         border(g, frameX, frameY, frameW, frameH, 1, GOLD_DARK);
         g.fill(frameX + 3, frameY + 3, frameX + frameW - 3, frameY + 4, GOLD);
 
-        double localMouseX = mouseX / guiScale;
-        double localMouseY = mouseY / guiScale;
+        double localMouseX = toVirtualX(mouseX);
+        double localMouseY = toVirtualY(mouseY);
         drawHeader(g);
         drawCategories(g, (int) localMouseX, (int) localMouseY);
         drawModuleList(g, (int) localMouseX, (int) localMouseY);
@@ -507,7 +507,7 @@ public final class ClickGui extends Screen {
                 module.onSettingChanged();
                 ModuleManager.save();
             } else {
-                color.value = clamp((float) ((event.x() / guiScale - x) / w));
+                color.value = clamp((float) ((toVirtualX(event.x()) - x) / w));
                 color.rainbow = false;
             }
         }, mouse -> {
@@ -533,7 +533,7 @@ public final class ClickGui extends Screen {
             setter.accept(Math.max(0.0, Math.min(1.0, (mouse - x) / Math.max(1, w))));
             module.onSettingChanged();
         };
-        addSettingHit(x, trackY - 5, w, 14, event -> apply.accept(event.x() / guiScale), apply);
+        addSettingHit(x, trackY - 5, w, 14, event -> apply.accept(toVirtualX(event.x())), apply);
     }
 
         private void addSettingHit(int x, int y, int w, int h,
@@ -608,6 +608,15 @@ public final class ClickGui extends Screen {
         }
         selectedModuleName = modules.get(0).name;
         return modules.get(0);
+    }
+
+    /** Convert screen coordinates through the same centred scale used by render(). */
+    private double toVirtualX(double screenX) {
+        return logicalWidth / 2.0 + (screenX - width / 2.0) / guiScale;
+    }
+
+    private double toVirtualY(double screenY) {
+        return logicalHeight / 2.0 + (screenY - height / 2.0) / guiScale;
     }
 
     private static int clamp(int value, int min, int max) {
@@ -689,7 +698,7 @@ public final class ClickGui extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit hit = hits.get(i);
-            if (hit.contains(event.x() / guiScale, event.y() / guiScale)) {
+            if (hit.contains(toVirtualX(event.x()), event.y() / guiScale)) {
                 hit.click().accept(event);
                 if (hit.drag() != null && event.button() == 0) dragging = hit;
                 return true;
@@ -701,7 +710,7 @@ public final class ClickGui extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
         if (dragging != null && dragging.drag() != null) {
-            dragging.drag().accept(event.x() / guiScale);
+            dragging.drag().accept(toVirtualX(event.x()));
             return true;
         }
         return super.mouseDragged(event, deltaX, deltaY);
@@ -719,8 +728,8 @@ public final class ClickGui extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        mouseX /= guiScale;
-        mouseY /= guiScale;
+        mouseX = toVirtualX(mouseX);
+        mouseY = toVirtualY(mouseY);
         if (mouseX >= listX && mouseX < detailX) {
             moduleScroll = Math.max(0, moduleScroll - (int) Math.round(scrollY * 32));
         } else if (mouseX >= detailX && mouseX < frameX + frameW - 8) {
