@@ -309,7 +309,7 @@ public final class ClickGui extends Screen {
                 selectedModuleName = null;
             }, null));
         }
-        g.fill(listX + 9, contentTop + 47, detailX - 9, contentTop + 48, 0xFF37323A);
+        g.fill(listX + 9, contentTop + 40, detailX - 9, contentTop + 41, 0xFF37323A);
 
         int visibleHeight = contentBottom - listTop - 6;
         int contentHeight = modules.size() * (cardHeight + cardGap);
