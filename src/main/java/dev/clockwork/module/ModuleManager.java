@@ -17,8 +17,14 @@ public final class ModuleManager {
     public static final List<Module> MODULES = new ArrayList<>();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("clockwork.json");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static boolean initialized;
+
+    private ModuleManager() {}
 
     public static void init() {
+        if (initialized) return;
+        initialized = true;
+        MODULES.clear();
         MODULES.add(new StorageFinder());
         MODULES.add(new SpawnerFinder());
         MODULES.add(new Xray());
@@ -28,38 +34,80 @@ public final class ModuleManager {
         MODULES.add(new SoundEspModule());
         load();
     }
-    @SuppressWarnings("unchecked")
-    public static <T extends Module> T get(Class<T> c) {
-        for (Module m : MODULES) if (c.isInstance(m)) return (T) m;
-        throw new IllegalStateException(c.getName());
-    }
-    public static List<Module> in(Category c) { return MODULES.stream().filter(m -> m.category == c).toList(); }
 
-    public static void tick() { for (Module m : MODULES) if (m.enabled) m.onTick(); }
-    public static void render(PoseStack ps, MultiBufferSource b, Vec3 cam) {
-        for (Module m : MODULES) if (m.enabled) m.onWorldRender(ps, b, cam);
+    @SuppressWarnings("unchecked")
+    public static <T extends Module> T get(Class<T> type) {
+        for (Module module : MODULES) {
+            if (type.isInstance(module)) return (T) module;
+        }
+        throw new IllegalStateException("Module not registered: " + type.getName());
+    }
+
+    public static List<Module> in(Category category) {
+        return MODULES.stream().filter(module -> module.category == category).toList();
+    }
+
+    public static void tick() {
+        for (Module module : MODULES) if (module.enabled) module.onTick();
+    }
+
+    public static void render(PoseStack matrices, MultiBufferSource buffers, Vec3 camera) {
+        for (Module module : MODULES) if (module.enabled) module.onWorldRender(matrices, buffers, camera);
     }
 
     public static void save() {
         JsonObject root = new JsonObject();
-        for (Module m : MODULES) {
-            JsonObject o = new JsonObject();
-            o.addProperty("enabled", m.enabled);
-            for (Setting<?> s : m.settings) s.save(o);
-            root.add(m.name, o);
+        for (Module module : MODULES) {
+            JsonObject state = new JsonObject();
+            state.addProperty("enabled", module.enabled);
+            for (Setting<?> setting : module.settings) setting.save(state);
+            root.add(module.name, state);
         }
-        try (Writer w = Files.newBufferedWriter(FILE)) { GSON.toJson(root, w); } catch (Exception ignored) {}
-    }
-    private static void load() {
-        if (!Files.exists(FILE)) return;
-        try (Reader r = Files.newBufferedReader(FILE)) {
-            JsonObject root = JsonParser.parseReader(r).getAsJsonObject();
-            for (Module m : MODULES) {
-                if (!root.has(m.name)) continue;
-                JsonObject o = root.getAsJsonObject(m.name);
-                for (Setting<?> s : m.settings) s.load(o);
-                if (o.has("enabled") && o.get("enabled").getAsBoolean()) m.setEnabled(true);
+
+        try {
+            Path parent = FILE.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
+            try (Writer writer = Files.newBufferedWriter(temporary)) {
+                GSON.toJson(root, writer);
             }
-        } catch (Exception ignored) {}
+            try {
+                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception exception) {
+            System.err.println("[CLOCK CLIENT] Could not save settings: " + exception.getMessage());
+        }
+    }
+
+    private static void load() {
+        if (!Files.isRegularFile(FILE)) return;
+        try (Reader reader = Files.newBufferedReader(FILE)) {
+            JsonElement parsed = JsonParser.parseReader(reader);
+            if (!parsed.isJsonObject()) return;
+            JsonObject root = parsed.getAsJsonObject();
+
+            for (Module module : MODULES) {
+                if (!root.has(module.name) || !root.get(module.name).isJsonObject()) continue;
+                JsonObject state = root.getAsJsonObject(module.name);
+                for (Setting<?> setting : module.settings) {
+                    try { setting.load(state); }
+                    catch (RuntimeException exception) {
+                        System.err.println("[CLOCK CLIENT] Ignored invalid setting "
+                                + module.name + "." + setting.name);
+                    }
+                }
+                if (state.has("enabled") && state.get("enabled").isJsonPrimitive()) {
+                    try {
+                        if (state.get("enabled").getAsBoolean()) module.setEnabled(true);
+                    } catch (RuntimeException exception) {
+                        System.err.println("[CLOCK CLIENT] Could not restore module " + module.name);
+                    }
+                }
+            }
+        } catch (Exception exception) {
+            System.err.println("[CLOCK CLIENT] Could not load settings: " + exception.getMessage());
+        }
     }
 }
