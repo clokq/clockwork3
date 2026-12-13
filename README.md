@@ -12,15 +12,15 @@ A modular, clockwork-themed Minecraft Java client built for Fabric and Java 21.
 Settings are saved to `config/clockwork.json`.
 
 ## Build
-Push to GitHub or run the **build** workflow from Actions. The workflow uses JDK 21 and Gradle 9.3.0, runs the Gradle build, and uploads the JAR as `clockwork-jar`.
+Push to GitHub or run the **CLOCK CLIENT build** workflow from Actions. It uses JDK 21 and Gradle 9.3.0, runs `gradle clean build`, and uploads `CLOCK-CLIENT-1.21.11`.
 
 Local build: `gradle build` with JDK 21. Output: `build/libs/clock-client-0.1.0.jar`.
 
-## Current modules
-- StorageFinder and SpawnerFinder (range, render mode, colours, opacity, tracers/labels where implemented)
-- Xray
-- Freecam
-- AntiVanish
-- Sky controls and bundled Clockwork Sky resource pack
+## Included modules
+- StorageFinder and SpawnerFinder: block-entity highlighting with configurable range, style, colour, opacity, distance fade, and through-wall rendering.
+- Xray: configurable ore and storage visibility filters.
+- Freecam: detached camera with speed and tether settings.
+- AntiVanish: local spectator and player-look alerts.
+- Sky: experimental client-side sky tint settings (depends on the 1.21.11 sky-colour hook being available).
 
-This README describes the implemented baseline; it does not claim unimplemented features are complete.
+The client is a client-side utility/visualisation mod. It does not claim to bypass server anti-cheat systems.
