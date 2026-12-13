@@ -81,3 +81,10 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Equips a carried Totem of Undying into the offhand using the standard player-inventory SWAP action.
 - Configurable hotbar-first or main-inventory-first search, optional replacement of an occupied offhand, and swap delay.
 - Does not issue clicks while another screen or container is open; no packet spam or anti-cheat bypass behavior.
+
+
+## ClickGUI Module Search
+- Press `/` or click the search field to filter modules by name or description in the selected category.
+- Use the `ALL` / `ACTIVE` filter to show every module or only enabled modules.
+- Press Backspace to remove the last character, Delete to clear the search, and Enter or Escape to stop typing.
+- The settings panel follows the filtered results, and the GUI shows a clear empty state when nothing matches.
