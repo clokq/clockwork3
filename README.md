@@ -69,3 +69,9 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Freecam transfers mouse-look deltas to its detached camera and exits cleanly if the world/player disappears.
 - Combat Trainer only selects living entities with line of sight; its target selection remains informational and never moves the camera or attacks.
 - Sky tint is hooked into the 1.21.11 environment-attribute probe instead of the removed legacy ClientLevel sky-colour method.
+
+
+## Session HUD
+- Shows live block coordinates, eight-way compass direction, and horizontal movement speed in blocks per second.
+- Each line can be enabled independently; position and opacity are configurable.
+- Uses local player movement data only and does not send extra network requests.
