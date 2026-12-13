@@ -22,6 +22,7 @@ Local build: `gradle build` with JDK 21. Output: `build/libs/clock-client-0.1.0.
 - Freecam: detached camera with speed and tether settings.
 - AntiVanish: local spectator and player-look alerts.
 - Sky: experimental client-side sky tint settings.
+- Sound ESP: short-lived positional sound markers with configurable range, lifetime, marker size, colour, fill, and through-wall display.
 - Clockwork Sky: bundled sun and moon textures, enabled by default as a built-in resource pack.
 
 The client is a client-side utility/visualisation mod. It does not claim to bypass server anti-cheat systems.
