@@ -3,6 +3,7 @@ package dev.clockwork.module;
 import com.google.gson.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.clockwork.module.impl.*;
+import dev.clockwork.sound.SoundEspModule;
 import dev.clockwork.setting.Settings.Setting;
 import java.io.Reader;
 import java.io.Writer;
@@ -24,6 +25,7 @@ public final class ModuleManager {
         MODULES.add(new Freecam());
         MODULES.add(new AntiVanish());
         MODULES.add(new SkyModule());
+        MODULES.add(new SoundEspModule());
         load();
     }
     @SuppressWarnings("unchecked")
