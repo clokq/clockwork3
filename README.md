@@ -54,3 +54,10 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Build Assist is a read-only construction HUD: hold a block to see the selected stack and total matching blocks carried in inventory, with optional offhand counting. It never places blocks automatically.
 - StorageFinder and SpawnerFinder now scan nearby loaded chunks incrementally across client ticks instead of processing the entire scan area in one tick. Refresh interval, chunks-per-tick budget, and maximum markers are configurable.
 - ESP keeps the previous completed result visible while the next scan runs, prioritizes nearby chunks, and refreshes immediately after the player changes chunk.
+
+
+## Combat Trainer
+- Read-only practice overlay for the living entity already under the vanilla crosshair.
+- Shows target distance, whether the target is inside the configurable practice range, and vanilla attack cooldown.
+- Optional depth-tested outline highlights the target green when inside the practice range and red when outside.
+- Does not automate attacks, aiming, clicks, or movement, and does not render targets through walls.
