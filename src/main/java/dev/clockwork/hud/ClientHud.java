@@ -6,6 +6,11 @@ import dev.clockwork.module.impl.ChunkInspectorModule;
 import dev.clockwork.module.impl.ClientAppearanceModule;
 import dev.clockwork.module.impl.CombatHudModule;
 import dev.clockwork.module.impl.KeystrokesModule;
+import dev.clockwork.module.impl.TargetHudModule;
+import dev.clockwork.module.impl.TotemCounterModule;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -36,6 +41,37 @@ public final class ClientHud {
                 int[] p = position(combat.anchor.value, 142, h, graphics);
                 panel(graphics, p[0], p[1], 142, h, "COMBAT", lines, accent, combat.opacity.f());
             }
+        }
+
+        TargetHudModule targetHud = find(TargetHudModule.class);
+        if (targetHud != null && targetHud.enabled && client.hitResult instanceof EntityHitResult entityHit) {
+            Entity target = entityHit.getEntity();
+            List<String> lines = new ArrayList<>();
+            if (targetHud.showHealth.on() && target instanceof LivingEntity living) {
+                lines.add(String.format(java.util.Locale.ROOT, "Health: %.1f / %.1f",
+                        Math.max(0.0f, living.getHealth()), living.getMaxHealth()));
+            }
+            if (targetHud.showDistance.on()) {
+                lines.add(String.format(java.util.Locale.ROOT, "Distance: %.1f blocks",
+                        client.player.distanceTo(target)));
+            }
+            if (lines.isEmpty()) lines.add("Entity in crosshair");
+            int panelWidth = 172;
+            int panelHeight = 22 + lines.size() * 12;
+            int[] p = position(targetHud.anchor.value, panelWidth, panelHeight, graphics);
+            panel(graphics, p[0], p[1], panelWidth, panelHeight,
+                    target.getName().getString(), lines, accent, targetHud.opacity.f());
+        }
+
+        TotemCounterModule totemCounter = find(TotemCounterModule.class);
+        if (totemCounter != null && totemCounter.enabled) {
+            List<String> lines = new ArrayList<>();
+            lines.add("Available: " + totemCounter.countTotems(client.player));
+            int panelWidth = 142;
+            int panelHeight = 34;
+            int[] p = position(totemCounter.anchor.value, panelWidth, panelHeight, graphics);
+            panel(graphics, p[0], p[1], panelWidth, panelHeight,
+                    "TOTEM COUNTER", lines, accent, totemCounter.opacity.f());
         }
 
         ArmorHudModule armor = find(ArmorHudModule.class);
