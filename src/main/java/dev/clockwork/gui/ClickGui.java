@@ -79,10 +79,10 @@ public final class ClickGui extends Screen {
         g.fill(0, 0, width, height, ((int) (dimAlpha * fade) << 24));
 
         // Render the complete interface in virtual coordinates, then scale it around screen centre.
-        g.pose().pushPose();
-        g.pose().translate(width / 2.0, height / 2.0, 0.0);
-        g.pose().scale(guiScale, guiScale, 1.0f);
-        g.pose().translate(-logicalWidth / 2.0, -logicalHeight / 2.0, 0.0);
+        g.pose().pushMatrix();
+        g.pose().translate(width / 2.0f, height / 2.0f);
+        g.pose().scale(guiScale, guiScale);
+        g.pose().translate(-logicalWidth / 2.0f, -logicalHeight / 2.0f);
 
         calculateLayout();
 
@@ -104,7 +104,7 @@ public final class ClickGui extends Screen {
         drawSettings(g, (int) localMouseX, (int) localMouseY);
         drawFooter(g);
 
-        g.pose().popPose();
+        g.pose().popMatrix();
     }
 
         private void calculateLayout() {
