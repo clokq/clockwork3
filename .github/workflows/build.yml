@@ -28,5 +28,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CLOCK-CLIENT-1.21.11
-          path: build/libs/*-all.jar
-          if-no-files-found: warn
+          path: build/libs/clock-client-0.1.0.jar
+          if-no-files-found: error
