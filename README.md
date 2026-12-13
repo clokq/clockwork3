@@ -1,28 +1,26 @@
 # CLOCK CLIENT — Fabric 1.21.11
 
-A modular, clockwork-themed Minecraft Java client built for Fabric and Java 21.
+A clockwork-themed Minecraft Java client for Fabric and Java 21.
 
-## Controls
-- Right Shift: open/close the ClickGUI.
-- Left-click a module: toggle it.
-- Right-click a module: open its settings.
-- Scroll: move through the GUI.
-- Right-click a colour hue bar: toggle rainbow mode.
-
-Settings are saved to `config/clockwork.json`.
-
-## Build
-Push to GitHub or run the **CLOCK CLIENT build** workflow from Actions. It uses JDK 21 and Gradle 9.3.0, runs `gradle clean build`, and uploads `CLOCK-CLIENT-1.21.11`.
-
-Local build: `gradle build` with JDK 21. Output: `build/libs/clock-client-0.1.0.jar`.
+## Interface
+- Right Shift opens or closes the ClickGUI. The key can also be rebound in Options > Controls.
+- The ClickGUI has a category rail, module browser, and dedicated settings panel.
+- Left-click a module to select it; use its switch or right-click the row to toggle it.
+- Module settings use switches, mode selectors, and draggable sliders.
+- Right-click a colour hue bar to switch rainbow mode.
+- Scroll over the module list and settings panel independently.
+- Module toggles and setting edits are saved to the client config.
 
 ## Included modules
 - StorageFinder and SpawnerFinder: block-entity highlighting with configurable range, style, colour, opacity, distance fade, and through-wall rendering.
 - Xray: configurable ore and storage visibility filters.
 - Freecam: detached camera with speed and tether settings.
 - AntiVanish: local spectator and player-look alerts.
-- Sky: experimental client-side sky tint settings.
+- Sky: custom sky tint settings.
 - Sound ESP: short-lived positional sound markers with configurable range, lifetime, marker size, colour, fill, and through-wall display.
 - Clockwork Sky: bundled sun and moon textures, enabled by default as a built-in resource pack.
 
-The client is a client-side utility/visualisation mod. It does not claim to bypass server anti-cheat systems.
+This is a client-side utility/visualisation mod. It does not claim to bypass server anti-cheat systems.
+
+## Build
+Push to GitHub or run the CLOCK CLIENT build workflow from Actions. It uses JDK 21 and Gradle 9.3.0, runs the Gradle build, and uploads the mod artifact.
