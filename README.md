@@ -31,7 +31,8 @@ Push to GitHub or run the CLOCK CLIENT build workflow from Actions. It uses JDK 
 - Press Backspace or Delete while assigning to clear the binding; Escape cancels the assignment.
 - Right-click the key box to clear the module binding.
 - Each module's keybind is saved in config/clockwork.json and toggles the module on a key press.
-- The Client category contains Appearance settings for accent hue, panel opacity, and background dim.
+- The Client category contains Appearance settings for accent hue, panel opacity, background dim, GUI scale, automatic/three-panel/compact layouts, category rail width, module list width, card density, descriptions, grid, and rounded panels.
+- The ClickGUI uses a centred virtual canvas and scales mouse input with the interface scale. Choose a smaller GUI scale in Appearance and reopen the menu to apply it; Auto layout switches to a compact navigation rail on narrower screens.
 - StorageFinder now defaults to a 256-block scan range; its default display mode remains Outline.
 
 
