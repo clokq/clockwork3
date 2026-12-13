@@ -6,7 +6,6 @@ import dev.clockwork.module.Module;
 import dev.clockwork.module.ModuleManager;
 import dev.clockwork.module.impl.ClientAppearanceModule;
 import dev.clockwork.setting.Settings.*;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -454,10 +453,29 @@ public final class ClickGui extends Screen {
     private String keyName(int keyCode) {
         if (keyCode < 0) return "UNBOUND";
         try {
-            return InputConstants.getKey(keyCode, 0).getDisplayName().getString().toUpperCase(Locale.ROOT);
-        } catch (RuntimeException exception) {
-            return "KEY " + keyCode;
+            String name = GLFW.glfwGetKeyName(keyCode, 0);
+            if (name != null && !name.isBlank()) return name.toUpperCase(Locale.ROOT);
+        } catch (RuntimeException ignored) {
+            // Some non-printing keys do not have a layout name.
         }
+        return switch (keyCode) {
+            case GLFW.GLFW_KEY_SPACE -> "SPACE";
+            case GLFW.GLFW_KEY_ENTER -> "ENTER";
+            case GLFW.GLFW_KEY_TAB -> "TAB";
+            case GLFW.GLFW_KEY_BACKSPACE -> "BACKSPACE";
+            case GLFW.GLFW_KEY_DELETE -> "DELETE";
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> "RIGHT SHIFT";
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> "LEFT SHIFT";
+            case GLFW.GLFW_KEY_RIGHT_CONTROL -> "RIGHT CTRL";
+            case GLFW.GLFW_KEY_LEFT_CONTROL -> "LEFT CTRL";
+            case GLFW.GLFW_KEY_RIGHT_ALT -> "RIGHT ALT";
+            case GLFW.GLFW_KEY_LEFT_ALT -> "LEFT ALT";
+            case GLFW.GLFW_KEY_UP -> "UP";
+            case GLFW.GLFW_KEY_DOWN -> "DOWN";
+            case GLFW.GLFW_KEY_LEFT -> "LEFT";
+            case GLFW.GLFW_KEY_RIGHT -> "RIGHT";
+            default -> "KEY " + keyCode;
+        };
     }
 
     private Module findModule(String name) {
