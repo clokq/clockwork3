@@ -1,26 +1,32 @@
-name: build
-on: [push, workflow_dispatch]
+name: CLOCK CLIENT build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
 jobs:
   build:
+    name: Build Minecraft 1.21.11 mod
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "9.3.0" }
-      - name: Build
-        run: |
-          set -o pipefail
-          gradle build --no-daemon --console=plain 2>&1 | tee build.log
-      - name: Show errors
-        if: failure()
-        run: |
-          echo '### Errors' >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          grep -E -A3 "error:|What went wrong|FAILED" build.log | head -80 >> $GITHUB_STEP_SUMMARY
-          echo '--- last lines ---' >> $GITHUB_STEP_SUMMARY
-          tail -40 build.log >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@v4
-        with: { name: clockwork-jar, path: build/libs/*.jar }
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.0'
+      - name: Compile and package
+        run: gradle clean build --no-daemon --stacktrace --console=plain
+      - name: Upload mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: CLOCK-CLIENT-1.21.11
+          path: build/libs/*-all.jar
+          if-no-files-found: warn
