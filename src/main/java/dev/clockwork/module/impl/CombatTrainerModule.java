@@ -56,7 +56,9 @@ public final class CombatTrainerModule extends Module {
         if (targetType.is("Players") && !(entity instanceof Player)) return false;
         Vec3 delta = entity.getBoundingBox().getCenter().subtract(eyes);
         double distance = delta.length();
-        return distance > 0.001 && distance <= range && look.dot(delta.scale(1.0 / distance)) >= minDot;
+        return distance > 0.001 && distance <= range
+                && mc.player.hasLineOfSight(entity)
+                && look.dot(delta.scale(1.0 / distance)) >= minDot;
     }
 
     private Comparator<LivingEntity> targetComparator(Vec3 eyes, Vec3 look) {
