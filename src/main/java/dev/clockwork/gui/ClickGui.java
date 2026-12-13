@@ -1,6 +1,5 @@
 package dev.clockwork.gui;
 
-import dev.clockwork.ClockworkClient;
 import dev.clockwork.module.Category;
 import dev.clockwork.module.Module;
 import dev.clockwork.module.ModuleManager;
@@ -12,27 +11,23 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-/** Right-Shift GUI. Left-click a module = toggle, right-click = expand its settings. Scroll to pan. */
+/** CLOCK CLIENT ClickGUI. Left-click toggles modules; right-click opens settings. */
 public class ClickGui extends Screen {
-    // brass-and-ink theme
     private static final int BG = 0xE61A1612, HEADER = 0xF0241D14, ROW = 0xCC2A2218, ROW_HOVER = 0xCC3A2F20,
             ACCENT = 0xFFE8B64C, ACCENT_DIM = 0xFF8A6A2A, TEXT = 0xFFF2E6C8, SUBTEXT = 0xFFA89874, TRACK = 0xFF120F0B;
     private static final int PANEL_W = 150, ROW_H = 17, SET_H = 15, GAP = 10, HEAD_H = 26;
-
     private record Hit(int x, int y, int w, int h, Consumer<MouseButtonEvent> click, Consumer<Double> drag) {
         boolean in(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     }
     private final List<Hit> hits = new ArrayList<>();
     private Hit dragging;
-    private Module dirty;
     private int scroll;
-    private long opened = System.currentTimeMillis();
+    private final long opened = System.currentTimeMillis();
 
-    public ClickGui() { super(Component.literal("Clockwork")); }
+    public ClickGui() { super(Component.literal("CLOCK CLIENT")); }
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void render(GuiGraphics g, int mx, int my, float dt) {
@@ -42,11 +37,10 @@ public class ClickGui extends Screen {
         Category[] cats = Category.values();
         int totalW = cats.length * PANEL_W + (cats.length - 1) * GAP;
         int x = (width - totalW) / 2;
-        for (Category c : cats) { panel(g, c, x, 28 + scroll + (int) ((1 - fade) * -12), mx, my); x += PANEL_W + GAP; }
-        // logo + title
-        g.blit(RenderPipelines.GUI_TEXTURED, ClockworkClient.LOGO, 8, 6, 0, 0, 20, 20, 256, 256);
-        g.drawString(font, "CLOCKWORK", 32, 11, ACCENT, true);
-        g.drawString(font, "RShift to close", 32, 21, SUBTEXT, false);
+        for (Category c : cats) { panel(g, c, x, 34 + scroll + (int) ((1 - fade) * -12), mx, my); x += PANEL_W + GAP; }
+        g.drawString(font, "CLOCK CLIENT", 10, 9, ACCENT, true);
+        g.drawString(font, "RIGHT SHIFT  /  CLOSE", 10, 20, SUBTEXT, false);
+        g.fill(10, 29, 128, 30, ACCENT_DIM);
     }
 
     private void panel(GuiGraphics g, Category cat, int x, int y, int mx, int my) {
@@ -57,7 +51,6 @@ public class ClickGui extends Screen {
         rounded(g, x, y, PANEL_W, HEAD_H, HEADER);
         g.drawCenteredString(font, cat.label.toUpperCase(), x + PANEL_W / 2, y + 9, ACCENT);
         g.fill(x + 10, y + HEAD_H - 1, x + PANEL_W - 10, y + HEAD_H, ACCENT_DIM);
-
         int cy = y + HEAD_H;
         for (Module m : mods) {
             boolean hover = mx >= x && mx < x + PANEL_W && my >= cy && my < cy + ROW_H;
@@ -68,7 +61,7 @@ public class ClickGui extends Screen {
             if (!m.settings.isEmpty()) g.drawString(font, m.expanded ? "v" : ">", x + PANEL_W - 38, cy + 5, SUBTEXT, false);
             final Module mod = m;
             hits.add(new Hit(x, cy, PANEL_W, ROW_H, e -> {
-                if (e.button() == 0) { mod.toggle(); }
+                if (e.button() == 0) mod.toggle();
                 else if (e.button() == 1 && !mod.settings.isEmpty()) mod.expanded = !mod.expanded;
             }, null));
             if (hover) g.drawString(font, m.description, Math.min(mx + 10, width - font.width(m.description) - 4), my - 12, SUBTEXT, true);
@@ -103,7 +96,7 @@ public class ClickGui extends Screen {
         } else if (s instanceof Color c) {
             g.drawString(font, c.name + (c.rainbow ? " (rainbow)" : ""), l, y + 3, TEXT, false);
             int by = y + 12;
-            for (int i = 0; i < w; i++) {   // hue strip
+            for (int i = 0; i < w; i++) {
                 int rgb = java.awt.Color.HSBtoRGB(i / (float) w, c.sat, c.bri) | 0xFF000000;
                 g.fill(l + i, by, l + i + 1, by + 4, rgb);
             }
@@ -126,7 +119,7 @@ public class ClickGui extends Screen {
         g.fill(l, y + 11, l + (int) (w * frac), y + 13, ACCENT);
         int kx = l + (int) (w * frac);
         g.fill(kx - 1, y + 9, kx + 2, y + 15, TEXT);
-        Consumer<Double> apply = mx -> { set.accept(Math.max(0, Math.min(1, (mx - l) / w))); };
+        Consumer<Double> apply = mx -> set.accept(Math.max(0, Math.min(1, (mx - l) / w)));
         hits.add(new Hit(l, y + 7, w, 9, e -> apply.accept(e.x()), apply));
     }
 
@@ -149,8 +142,6 @@ public class ClickGui extends Screen {
             if (h.in(e.x(), e.y())) {
                 h.click.accept(e);
                 if (h.drag != null && e.button() == 0) dragging = h;
-                dirty = null;
-                for (Module m : ModuleManager.MODULES) if (m.expanded && m.enabled) dirty = m;
                 return true;
             }
         }
