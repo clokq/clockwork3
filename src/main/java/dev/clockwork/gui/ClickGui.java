@@ -32,9 +32,9 @@ public final class ClickGui extends Screen {
     private static final int MUTED = 0xFFAAA69B;
     private static final int TRACK = 0xFF0B0D12;
     private int dimAlpha = 116;
-    private static final int MODULE_H = 42;
-    private static final int MODULE_GAP = 5;
-    private static final int SET_GAP = 7;
+    private static final int MODULE_H = 58;
+    private static final int MODULE_GAP = 8;
+    private static final int SET_GAP = 8;
 
     private record Hit(int x, int y, int w, int h,
                        Consumer<MouseButtonEvent> click, Consumer<Double> drag) {
@@ -69,12 +69,17 @@ public final class ClickGui extends Screen {
         calculateLayout();
         refreshTheme();
 
-        float fade = Math.min(1.0f, (System.currentTimeMillis() - openedAt) / 180.0f);
+        float fade = Math.min(1.0f, (System.currentTimeMillis() - openedAt) / 190.0f);
         g.fill(0, 0, width, height, ((int) (dimAlpha * fade) << 24));
 
-        rounded(g, frameX + 3, frameY + 4, frameW, frameH, 0x88000000);
+        // Subtle drafting grid behind the control console.
+        for (int x = 24; x < width; x += 48) g.fill(x, 0, x + 1, height, 0x0A9B8055);
+        for (int y = 24; y < height; y += 48) g.fill(0, y, width, y + 1, 0x0A9B8055);
+
+        rounded(g, frameX + 4, frameY + 6, frameW, frameH, 0x99000000);
         rounded(g, frameX, frameY, frameW, frameH, PANEL);
-        g.fill(frameX + 2, frameY + 2, frameX + frameW - 2, frameY + 3, GOLD_DARK);
+        border(g, frameX, frameY, frameW, frameH, 1, GOLD_DARK);
+        g.fill(frameX + 3, frameY + 3, frameX + frameW - 3, frameY + 4, GOLD);
 
         drawHeader(g);
         drawCategories(g, mouseX, mouseY);
@@ -83,107 +88,157 @@ public final class ClickGui extends Screen {
         drawFooter(g);
     }
 
-    private void calculateLayout() {
-        frameW = Math.min(820, Math.max(320, width - 24));
-        frameH = Math.min(470, Math.max(250, height - 24));
+        private void calculateLayout() {
+        frameW = Math.max(280, Math.min(1060, width - 24));
+        frameH = Math.max(240, Math.min(650, height - 24));
         frameX = (width - frameW) / 2;
         frameY = (height - frameH) / 2;
 
-        contentTop = frameY + 44;
-        contentBottom = frameY + frameH - 22;
-        navX = frameX + 8;
-        int navW = Math.min(104, Math.max(80, frameW / 8));
+        contentTop = frameY + 66;
+        contentBottom = frameY + frameH - 34;
+        navX = frameX + 9;
+        int navW = Math.min(142, Math.max(64, frameW * 14 / 100));
         listX = navX + navW;
-        listW = Math.min(214, Math.max(142, (frameW - navW) / 3));
+        listW = Math.min(300, Math.max(105, frameW * 30 / 100));
         detailX = listX + listW;
-        detailW = frameX + frameW - 8 - detailX;
-        listTop = contentTop + 34;
-        settingsTop = contentTop + 121;
+        detailW = frameX + frameW - 9 - detailX;
+        listTop = contentTop + 48;
+        settingsTop = contentTop + 134;
     }
 
-    private void drawHeader(GuiGraphics g) {
+        private void drawHeader(GuiGraphics g) {
         g.fill(frameX + 1, frameY + 4, frameX + frameW - 1, contentTop, PANEL_ALT);
+        g.fill(frameX + 1, frameY + 4, frameX + frameW - 1, frameY + 6, GOLD_DARK);
+
         g.blit(RenderPipelines.GUI_TEXTURED, ClockworkClient.LOGO,
-                frameX + 12, frameY + 9, 0, 0, 26, 26, 256, 256);
-        g.drawString(font, "CLOCK CLIENT", frameX + 46, frameY + 10, GOLD, true);
-        g.drawString(font, "MECHANICAL CONTROL CENTER", frameX + 46, frameY + 23, MUTED, false);
-        g.drawString(font, "FABRIC 1.21.11  /  JAVA 21", frameX + 46, frameY + 34, 0xFF827B70, false);
+                frameX + 15, frameY + 14, 0, 0, 32, 32, 256, 256);
+
+        g.drawString(font, "CLOCK", frameX + 55, frameY + 12, GOLD, true);
+        g.drawString(font, "CLIENT", frameX + 91, frameY + 12, TEXT, true);
+        g.drawString(font, "MECHANICAL CONTROL SYSTEM", frameX + 55, frameY + 26, MUTED, false);
+        g.drawString(font, "FABRIC 1.21.11  /  JAVA 21", frameX + 55, frameY + 40, 0xFF827B70, false);
 
         int active = 0;
         for (Module module : ModuleManager.MODULES) if (module.enabled) active++;
-        String status = active + " ACTIVE  /  " + ModuleManager.MODULES.size() + " MODULES";
-        g.drawString(font, status, frameX + frameW - 14 - font.width(status),
-                frameY + 19, active > 0 ? GOLD : MUTED, false);
+        String activeText = active + " ACTIVE";
+        String totalText = ModuleManager.MODULES.size() + " MODULES";
+        int right = frameX + frameW - 16;
+
+        int totalW = font.width(totalText) + 18;
+        int activeW = font.width(activeText) + 20;
+        pill(g, right - totalW, frameY + 18, totalW, 20, 0xFF252832, totalText, MUTED);
+        pill(g, right - totalW - activeW - 8, frameY + 18, activeW, 20,
+                active > 0 ? 0xFF3B2B20 : 0xFF252832, activeText, active > 0 ? GOLD : MUTED);
+
+        g.drawString(font, "RIGHT SHIFT  ·  OPEN / CLOSE",
+                right - font.width("RIGHT SHIFT  ·  OPEN / CLOSE"), frameY + 45, 0xFF80796F, false);
+
         g.fill(frameX + 10, contentTop - 1, frameX + frameW - 10, contentTop, GOLD_DARK);
     }
 
-    private void drawCategories(GuiGraphics g, int mx, int my) {
+        private void drawCategories(GuiGraphics g, int mx, int my) {
         int right = listX;
         g.fill(navX, contentTop, right, contentBottom, PANEL_ALT);
-        g.drawString(font, "SECTIONS", navX + 9, contentTop + 11, MUTED, false);
+        g.drawString(font, "WORKSPACE", navX + 10, contentTop + 12, GOLD, true);
+        g.drawString(font, "CATEGORIES", navX + 10, contentTop + 28, MUTED, false);
 
-        int y = contentTop + 34;
+        int y = contentTop + 48;
         for (Category category : Category.values()) {
             int rowY = y;
             boolean selected = category == selectedCategory;
             boolean hover = mx >= navX + 4 && mx < right - 4
-                    && my >= rowY && my < rowY + 29;
-            int color = selected ? SELECTED : (hover ? HOVER : 0x00000000);
-            if (color != 0) rounded(g, navX + 4, rowY, right - navX - 8, 28, color);
-            if (selected) g.fill(navX + 4, rowY + 5, navX + 6, rowY + 23, GOLD);
+                    && my >= rowY && my < rowY + 33;
 
-            String label = category.label.toUpperCase(Locale.ROOT);
-            g.drawString(font, label, navX + 12, rowY + 10, selected ? GOLD : TEXT, false);
+            if (selected) {
+                rounded(g, navX + 4, rowY, right - navX - 8, 32, SELECTED);
+                border(g, navX + 4, rowY, right - navX - 8, 32, 1, 0xFF72552E);
+                g.fill(navX + 4, rowY + 6, navX + 6, rowY + 26, GOLD);
+            } else if (hover) {
+                rounded(g, navX + 4, rowY, right - navX - 8, 32, HOVER);
+            }
+
+            rounded(g, navX + 10, rowY + 7, 18, 18,
+                    selected ? 0xFF49351F : 0xFF292C35);
+            String glyph = category.label.substring(0, 1).toUpperCase(Locale.ROOT);
+            g.drawCenteredString(font, glyph, navX + 19, rowY + 12, selected ? GOLD : MUTED);
+
+            String label = fit(category.label.toUpperCase(Locale.ROOT), right - navX - 48);
+            g.drawString(font, label, navX + 34, rowY + 12, selected ? TEXT : MUTED, false);
+
             String count = Integer.toString(ModuleManager.in(category).size());
-            g.drawString(font, count, right - 12 - font.width(count), rowY + 10, MUTED, false);
+            int countW = font.width(count) + 10;
+            pill(g, right - countW - 8, rowY + 8, countW, 16,
+                    selected ? 0xFF49351F : 0xFF22252D, count, selected ? GOLD : MUTED);
 
             final Category target = category;
-            hits.add(new Hit(navX + 4, rowY, right - navX - 8, 28, event -> {
+            hits.add(new Hit(navX + 4, rowY, right - navX - 8, 32, event -> {
                 selectedCategory = target;
                 List<Module> next = ModuleManager.in(target);
                 selectedModuleName = next.isEmpty() ? null : next.get(0).name;
                 moduleScroll = 0;
                 settingsScroll = 0;
             }, null));
-            y += 35;
+            y += 39;
         }
 
-        g.fill(navX + 8, contentBottom - 32, right - 8, contentBottom - 31, GOLD_DARK);
-        g.drawString(font, "RIGHT SHIFT", navX + 9, contentBottom - 23, GOLD, false);
-        g.drawString(font, "CLOSE MENU", navX + 9, contentBottom - 12, MUTED, false);
+        int cardY = contentBottom - 48;
+        rounded(g, navX + 7, cardY, right - navX - 14, 39, 0xFF171920);
+        g.fill(navX + 7, cardY, right - navX - 7, cardY + 1, GOLD_DARK);
+        g.drawString(font, "CLOCKWORK", navX + 13, cardY + 8, GOLD, true);
+        g.drawString(font, "CLIENT BUILD", navX + 13, cardY + 22, MUTED, false);
     }
 
-    private void drawModuleList(GuiGraphics g, int mx, int my) {
-        g.fill(listX, contentTop, detailX, contentBottom, 0xCC15171E);
-        g.drawString(font, "MODULES", listX + 10, contentTop + 11, MUTED, false);
+        private void drawModuleList(GuiGraphics g, int mx, int my) {
+        g.fill(listX, contentTop, detailX, contentBottom, 0xD8171921);
 
         List<Module> modules = ModuleManager.in(selectedCategory);
+        int enabled = 0;
+        for (Module module : modules) if (module.enabled) enabled++;
+
+        g.drawString(font, "MODULE LIBRARY", listX + 11, contentTop + 11, TEXT, true);
+        String subtitle = enabled + " RUNNING  /  " + modules.size() + " AVAILABLE";
+        g.drawString(font, fit(subtitle, listW - 22), listX + 11, contentTop + 27, MUTED, false);
+        g.fill(listX + 10, contentTop + 39, detailX - 10, contentTop + 40, 0xFF37323A);
+
         int visibleHeight = contentBottom - listTop - 6;
         int contentHeight = modules.size() * (MODULE_H + MODULE_GAP);
         moduleScroll = clamp(moduleScroll, 0, Math.max(0, contentHeight - visibleHeight));
 
-        g.enableScissor(listX + 3, listTop, detailX - 3, contentBottom - 4);
+        g.enableScissor(listX + 2, listTop, detailX - 2, contentBottom - 4);
         for (int i = 0; i < modules.size(); i++) {
             Module module = modules.get(i);
             int y = listTop + i * (MODULE_H + MODULE_GAP) - moduleScroll;
             if (y + MODULE_H < listTop || y > contentBottom - 4) continue;
 
+            int cardX = listX + 7;
+            int cardW = listW - 14;
             boolean selected = module.name.equals(selectedModuleName);
-            boolean hover = mx >= listX + 5 && mx < detailX - 5
+            boolean hover = mx >= cardX && mx < cardX + cardW
                     && my >= y && my < y + MODULE_H;
             int bg = selected ? SELECTED : (hover ? HOVER : CARD);
-            rounded(g, listX + 5, y, listW - 10, MODULE_H, bg);
-            if (selected) g.fill(listX + 5, y + 6, listX + 7, y + MODULE_H - 6, GOLD);
+            rounded(g, cardX, y, cardW, MODULE_H, bg);
+            if (selected) {
+                border(g, cardX, y, cardW, MODULE_H, 1, 0xFF76552D);
+                g.fill(cardX, y + 8, cardX + 2, y + MODULE_H - 8, GOLD);
+            } else if (module.enabled) {
+                g.fill(cardX, y + 8, cardX + 2, y + MODULE_H - 8, CRIMSON);
+            }
 
-            g.drawString(font, fit(module.name, listW - 58), listX + 13, y + 7,
-                    module.enabled ? GOLD : TEXT, true);
-            g.drawString(font, module.enabled ? "ACTIVE" : "INACTIVE",
-                    listX + 13, y + 23, module.enabled ? GOLD_DARK : MUTED, false);
-            drawSwitch(g, detailX - 32, y + 15, module.enabled);
+            int rightPad = 43;
+            g.drawString(font, fit(module.name, cardW - rightPad - 18),
+                    cardX + 11, y + 9, module.enabled ? GOLD : TEXT, true);
+            g.drawString(font, fit(module.description, cardW - 22),
+                    cardX + 11, y + 27, MUTED, false);
+
+            String state = module.enabled ? "ON" : "OFF";
+            pill(g, cardX + 11, y + 40, 32, 13,
+                    module.enabled ? 0xFF49331F : 0xFF252832,
+                    state, module.enabled ? GOLD : MUTED);
+            drawSwitch(g, cardX + cardW - 34, y + 40, module.enabled);
 
             if (y >= listTop && y + MODULE_H <= contentBottom - 4) {
                 final Module target = module;
-                hits.add(new Hit(listX + 5, y, listW - 10, MODULE_H, event -> {
+                hits.add(new Hit(cardX, y, cardW, MODULE_H, event -> {
                     selectedModuleName = target.name;
                     settingsScroll = 0;
                     if (event.button() == 1) {
@@ -191,7 +246,7 @@ public final class ClickGui extends Screen {
                         ModuleManager.save();
                     }
                 }, null));
-                hits.add(new Hit(detailX - 38, y + 8, 30, 26, event -> {
+                hits.add(new Hit(cardX + cardW - 39, y + 35, 35, 20, event -> {
                     selectedModuleName = target.name;
                     target.toggle();
                     ModuleManager.save();
@@ -201,47 +256,63 @@ public final class ClickGui extends Screen {
         g.disableScissor();
 
         if (modules.isEmpty()) {
-            g.drawCenteredString(font, "Nothing in this section yet.",
-                    listX + listW / 2, listTop + 18, MUTED);
+            rounded(g, listX + 9, listTop + 8, listW - 18, 54, CARD);
+            g.drawCenteredString(font, "NO MODULES IN THIS SECTION",
+                    listX + listW / 2, listTop + 20, MUTED);
+            g.drawCenteredString(font, "Choose another category.",
+                    listX + listW / 2, listTop + 34, 0xFF77736D);
         }
     }
 
-    private void drawSettings(GuiGraphics g, int mx, int my) {
-        g.fill(detailX, contentTop, frameX + frameW - 8, contentBottom, 0xD5161820);
+        private void drawSettings(GuiGraphics g, int mx, int my) {
+        g.fill(detailX, contentTop, frameX + frameW - 9, contentBottom, 0xD5161820);
         Module module = selectedModule();
         if (module == null) {
-            g.drawString(font, "NO MODULE SELECTED", detailX + 16, contentTop + 20, TEXT, false);
-            g.drawString(font, "Choose a module from the middle panel.", detailX + 16,
-                    contentTop + 39, MUTED, false);
+            g.drawString(font, "NO MODULE SELECTED", detailX + 16, contentTop + 22, TEXT, false);
+            g.drawString(font, "Choose a module from the library.", detailX + 16,
+                    contentTop + 42, MUTED, false);
             return;
         }
 
-        g.drawString(font, module.name, detailX + 15, contentTop + 12, GOLD, true);
-        g.drawString(font, fit(module.description, detailW - 30),
-                detailX + 15, contentTop + 29, MUTED, false);
+        int panelX = detailX + 8;
+        int panelY = contentTop + 8;
+        int panelW = detailW - 16;
+        rounded(g, panelX, panelY, panelW, 84, 0xFF1E2029);
+        g.fill(panelX, panelY + 7, panelX + 2, panelY + 77, GOLD);
+        g.drawString(font, selectedCategory.label.toUpperCase(Locale.ROOT) + "  /  MODULE",
+                panelX + 12, panelY + 9, MUTED, false);
+        g.drawString(font, fit(module.name, panelW - 132),
+                panelX + 12, panelY + 25, GOLD, true);
+        g.drawString(font, fit(module.description, panelW - 24),
+                panelX + 12, panelY + 43, TEXT, false);
 
-        int buttonW = 82;
-        int buttonX = detailX + detailW - buttonW - 12;
-        int buttonY = contentTop + 45;
-        drawActionButton(g, buttonX, buttonY, buttonW, 22,
+        pill(g, panelX + 12, panelY + 61, module.enabled ? 68 : 76, 15,
+                module.enabled ? 0xFF49331F : 0xFF292C35,
+                module.enabled ? "● RUNNING" : "○ STOPPED",
+                module.enabled ? GOLD : MUTED);
+
+        int buttonW = 88;
+        int buttonX = panelX + panelW - buttonW - 10;
+        int buttonY = panelY + 10;
+        drawActionButton(g, buttonX, buttonY, buttonW, 24,
                 module.enabled ? "DISABLE" : "ENABLE", module.enabled);
-        hits.add(new Hit(buttonX, buttonY, buttonW, 22, event -> {
+        hits.add(new Hit(buttonX, buttonY, buttonW, 24, event -> {
             module.toggle();
             ModuleManager.save();
         }, null));
 
-        g.drawString(font, module.enabled ? "RUNNING" : "STOPPED",
-                detailX + 15, contentTop + 53, module.enabled ? GOLD : MUTED, false);
-
-        int bindY = contentTop + 69;
-        int bindW = Math.min(118, Math.max(82, detailW - 118));
-        int bindX = detailX + detailW - bindW - 12;
-        g.drawString(font, "TOGGLE KEY", detailX + 15, bindY + 7, MUTED, false);
-        boolean listening = module.name.equals(listeningModuleName);
-        rounded(g, bindX, bindY, bindW, 23, listening ? 0xFF48351F : CARD);
-        String bindText = listening ? "PRESS A KEY" : keyName(module.keybind);
-        g.drawCenteredString(font, fit(bindText, bindW - 8), bindX + bindW / 2,
-                bindY + 7, listening ? GOLD : TEXT);
+        String bindText = module.name.equals(listeningModuleName) ? "PRESS KEY" : keyName(module.keybind);
+        int bindW = Math.min(112, Math.max(68, panelW - 28));
+        int bindX = panelX + panelW - bindW - 10;
+        int bindY = panelY + 49;
+        g.drawString(font, "TOGGLE KEY", bindX - Math.min(70, panelW / 3), bindY + 7, MUTED, false);
+        rounded(g, bindX, bindY, bindW, 23,
+                module.name.equals(listeningModuleName) ? 0xFF49351F : 0xFF292C35);
+        border(g, bindX, bindY, bindW, 23, 1,
+                module.name.equals(listeningModuleName) ? GOLD_DARK : 0xFF3A3D47);
+        g.drawCenteredString(font, fit(bindText, bindW - 8),
+                bindX + bindW / 2, bindY + 7,
+                module.name.equals(listeningModuleName) ? GOLD : TEXT);
         hits.add(new Hit(bindX, bindY, bindW, 23, event -> {
             if (event.button() == 1) {
                 module.keybind = -1;
@@ -253,13 +324,17 @@ public final class ClickGui extends Screen {
             }
         }, null));
 
-        g.drawString(font, "SETTINGS", detailX + 15, contentTop + 100, TEXT, false);
-        g.fill(detailX + 15, contentTop + 114, detailX + detailW - 12,
-                contentTop + 115, GOLD_DARK);
+        g.drawString(font, "CONFIGURATION", detailX + 14, contentTop + 108, GOLD, true);
+        g.drawString(font, module.settings.size() + " SETTINGS",
+                detailX + detailW - 14 - font.width(module.settings.size() + " SETTINGS"),
+                contentTop + 108, MUTED, false);
+        g.fill(detailX + 12, contentTop + 122, frameX + frameW - 20,
+                contentTop + 123, 0xFF413641);
 
         if (module.settings.isEmpty()) {
-            g.drawString(font, "No configurable settings.", detailX + 15,
-                    settingsTop + 12, MUTED, false);
+            rounded(g, detailX + 10, settingsTop + 8, detailW - 20, 42, CARD);
+            g.drawString(font, "No configurable settings.", detailX + 21,
+                    settingsTop + 23, MUTED, false);
             return;
         }
 
@@ -268,66 +343,78 @@ public final class ClickGui extends Screen {
         int viewportHeight = contentBottom - settingsTop - 6;
         settingsScroll = clamp(settingsScroll, 0, Math.max(0, contentHeight - viewportHeight));
 
-        g.enableScissor(detailX + 7, settingsTop, frameX + frameW - 12, contentBottom - 4);
+        g.enableScissor(detailX + 5, settingsTop, frameX + frameW - 13, contentBottom - 4);
         int y = settingsTop - settingsScroll;
         for (Object setting : module.settings) {
             int h = settingHeight(setting);
             if (y + h >= settingsTop && y <= contentBottom - 4) {
-                drawSetting(g, module, setting, detailX + 12, y, detailW - 29);
+                drawSetting(g, module, setting, detailX + 10, y, detailW - 20);
             }
             y += h + SET_GAP;
         }
         g.disableScissor();
     }
 
-    private int settingHeight(Object setting) {
-        if (setting instanceof Color) return 116;
-        if (setting instanceof Num) return 42;
-        return 30;
+        private int settingHeight(Object setting) {
+        if (setting instanceof Color) return 132;
+        if (setting instanceof Num) return 50;
+        return 38;
     }
 
-    private void drawSetting(GuiGraphics g, Module module, Object setting, int x, int y, int w) {
+        private void drawSetting(GuiGraphics g, Module module, Object setting, int x, int y, int w) {
         if (setting instanceof Bool value) {
-            g.drawString(font, value.name, x + 3, y + 9, TEXT, false);
-            drawSwitch(g, x + w - 24, y + 8, value.on());
-            addSettingHit(x, y, w, 28, event -> {
+            rounded(g, x, y, w, 38, CARD);
+            g.drawString(font, value.name, x + 12, y + 9, TEXT, false);
+            g.drawString(font, value.on() ? "ENABLED" : "DISABLED",
+                    x + w - 65, y + 10, value.on() ? GOLD : MUTED, false);
+            drawSwitch(g, x + w - 31, y + 25, value.on());
+            addSettingHit(x, y, w, 38, event -> {
                 value.value = !value.on();
                 module.onSettingChanged();
                 ModuleManager.save();
             });
         } else if (setting instanceof Mode value) {
-            g.drawString(font, value.name, x + 3, y + 9, TEXT, false);
-            String choice = "<  " + value.value + "  >";
-            g.drawString(font, choice, x + w - 3 - font.width(choice), y + 9, GOLD, false);
-            addSettingHit(x, y, w, 28, event -> {
+            rounded(g, x, y, w, 38, CARD);
+            g.drawString(font, value.name, x + 12, y + 13, TEXT, false);
+            int choiceW = Math.min(w - 118, Math.max(82, font.width(value.value) + 28));
+            int choiceX = x + w - choiceW - 10;
+            pill(g, choiceX, y + 10, choiceW, 19, 0xFF34303A,
+                    "<  " + value.value + "  >", GOLD);
+            addSettingHit(x, y, w, 38, event -> {
                 value.cycle(event.button() == 1 ? -1 : 1);
                 module.onSettingChanged();
                 ModuleManager.save();
             });
         } else if (setting instanceof Num value) {
+            rounded(g, x, y, w, 50, CARD);
             String shown = value.step >= 1 ? String.format(Locale.ROOT, "%.0f", value.get())
                     : (value.step >= 0.1 ? String.format(Locale.ROOT, "%.1f", value.get())
                     : String.format(Locale.ROOT, "%.2f", value.get()));
             drawSlider(g, module, value.name, shown,
                     (value.get() - value.min) / Math.max(0.000001, value.max - value.min),
-                    x + 3, y, w - 6,
+                    x + 12, y + 6, w - 24,
                     f -> value.set(value.min + f * (value.max - value.min)));
         } else if (setting instanceof Color value) {
-            g.drawString(font, value.name, x + 3, y + 1, TEXT, false);
-            g.drawString(font, value.rainbow ? "RAINBOW" : "STATIC", x + w - 58, y + 1,
-                    value.rainbow ? GOLD : MUTED, false);
+            rounded(g, x, y, w, 132, CARD);
+            rounded(g, x + 10, y + 9, 18, 18, 0xFF252832);
+            g.fill(x + 13, y + 12, x + 25, y + 24, 0xFF000000 | value.rgb());
+            g.drawString(font, value.name, x + 35, y + 13, TEXT, false);
+            pill(g, x + w - 72, y + 10, 61, 17,
+                    value.rainbow ? 0xFF49351F : 0xFF292C35,
+                    value.rainbow ? "RAINBOW" : "STATIC",
+                    value.rainbow ? GOLD : MUTED);
 
-            drawHueSlider(g, module, value, x + 3, y + 13, w - 6);
+            drawHueSlider(g, module, value, x + 12, y + 33, w - 24);
             drawSlider(g, module, "Saturation", Math.round(value.sat * 100) + "%",
-                    value.sat, x + 3, y + 39, w - 6, f -> value.sat = f.floatValue());
+                    value.sat, x + 12, y + 61, w - 24, f -> value.sat = f.floatValue());
             drawSlider(g, module, "Brightness", Math.round(value.bri * 100) + "%",
-                    value.bri, x + 3, y + 64, w - 6, f -> value.bri = f.floatValue());
+                    value.bri, x + 12, y + 83, w - 24, f -> value.bri = f.floatValue());
             drawSlider(g, module, "Opacity", Math.round(value.alpha * 100) + "%",
-                    value.alpha, x + 3, y + 89, w - 6, f -> value.alpha = f.floatValue());
+                    value.alpha, x + 12, y + 105, w - 24, f -> value.alpha = f.floatValue());
         }
     }
 
-    private void drawHueSlider(GuiGraphics g, Module module, Color color, int x, int y, int w) {
+        private void drawHueSlider(GuiGraphics g, Module module, Color color, int x, int y, int w) {
         g.drawString(font, "Hue  (right-click for rainbow)", x, y, MUTED, false);
         int barY = y + 14;
         for (int i = 0; i < w; i++) {
@@ -356,22 +443,23 @@ public final class ClickGui extends Screen {
     private void drawSlider(GuiGraphics g, Module module, String name, String value,
                             double fraction, int x, int y, int w, Consumer<Double> setter) {
         double f = Math.max(0.0, Math.min(1.0, fraction));
-        g.drawString(font, name, x, y + 2, MUTED, false);
-        g.drawString(font, value, x + w - font.width(value), y + 2, TEXT, false);
+        g.drawString(font, name, x, y + 1, MUTED, false);
+        g.drawString(font, value, x + w - font.width(value), y + 1, TEXT, false);
+
         int trackY = y + 16;
-        g.fill(x, trackY, x + w, trackY + 3, TRACK);
-        g.fill(x, trackY, x + (int) (w * f), trackY + 3, GOLD_DARK);
-        int knob = x + (int) (w * f);
-        g.fill(knob - 2, trackY - 2, knob + 2, trackY + 5, GOLD);
+        g.fill(x, trackY, x + w, trackY + 4, TRACK);
+        int fillX = x + (int) (w * f);
+        if (fillX > x) g.fill(x, trackY, fillX, trackY + 4, GOLD_DARK);
+        rounded(g, fillX - 4, trackY - 3, 8, 10, GOLD);
 
         Consumer<Double> apply = mouse -> {
             setter.accept(Math.max(0.0, Math.min(1.0, (mouse - x) / Math.max(1, w))));
             module.onSettingChanged();
         };
-        addSettingHit(x, trackY - 4, w, 11, event -> apply.accept(event.x()), apply);
+        addSettingHit(x, trackY - 5, w, 14, event -> apply.accept(event.x()), apply);
     }
 
-    private void addSettingHit(int x, int y, int w, int h,
+        private void addSettingHit(int x, int y, int w, int h,
                                Consumer<MouseButtonEvent> click) {
         addSettingHit(x, y, w, h, click, null);
     }
@@ -384,23 +472,44 @@ public final class ClickGui extends Screen {
     }
 
     private void drawSwitch(GuiGraphics g, int x, int y, boolean on) {
-        rounded(g, x, y, 22, 11, on ? CRIMSON : TRACK);
-        rounded(g, on ? x + 12 : x + 2, y + 2, 8, 7, on ? GOLD : MUTED);
+        rounded(g, x, y, 29, 14, on ? CRIMSON : TRACK);
+        rounded(g, on ? x + 16 : x + 2, y + 2, 10, 10, on ? GOLD : 0xFF777A82);
     }
 
     private void drawActionButton(GuiGraphics g, int x, int y, int w, int h,
                                   String text, boolean active) {
-        rounded(g, x, y, w, h, active ? 0xFF48351F : 0xFF242832);
-        g.drawCenteredString(font, text, x + w / 2, y + 7, active ? GOLD : TEXT);
+        rounded(g, x, y, w, h, active ? 0xFF49351F : 0xFF292C35);
+        border(g, x, y, w, h, 1, active ? GOLD_DARK : 0xFF3A3D47);
+        g.drawCenteredString(font, text, x + w / 2, y + (h - 8) / 2,
+                active ? GOLD : TEXT);
     }
 
     private void rounded(GuiGraphics g, int x, int y, int w, int h, int color) {
         if (w <= 0 || h <= 0) return;
+        if (w <= 4 || h <= 4) {
+            g.fill(x, y, x + w, y + h, color);
+            return;
+        }
         g.fill(x + 2, y, x + w - 2, y + h, color);
         g.fill(x, y + 2, x + w, y + h - 2, color);
     }
 
-    private String fit(String text, int maxWidth) {
+    private void border(GuiGraphics g, int x, int y, int w, int h, int thickness, int color) {
+        if (w <= 0 || h <= 0 || thickness <= 0) return;
+        g.fill(x, y, x + w, y + thickness, color);
+        g.fill(x, y + h - thickness, x + w, y + h, color);
+        g.fill(x, y, x + thickness, y + h, color);
+        g.fill(x + w - thickness, y, x + w, y + h, color);
+    }
+
+    private void pill(GuiGraphics g, int x, int y, int w, int h,
+                      int background, String label, int foreground) {
+        rounded(g, x, y, w, h, background);
+        g.drawCenteredString(font, fit(label, w - 6), x + w / 2,
+                y + Math.max(1, (h - 8) / 2), foreground);
+    }
+
+        private String fit(String text, int maxWidth) {
         if (text == null) return "";
         if (font.width(text) <= maxWidth) return text;
         String result = text;
@@ -484,15 +593,16 @@ public final class ClickGui extends Screen {
     }
 
     private void drawFooter(GuiGraphics g) {
-        int y = frameY + frameH - 16;
-        String left = "CLOCKWORK  /  CLIENT-SIDE UTILITIES";
-        String right = "LEFT CLICK: SELECT  •  SWITCH: TOGGLE  •  SCROLL: MOVE";
+        int y = frameY + frameH - 23;
+        g.fill(frameX + 10, y - 5, frameX + frameW - 10, y - 4, 0xFF39323A);
+        String left = "CLOCKWORK  /  MECHANICAL INTERFACE";
+        String right = "SELECT  ·  TOGGLE  ·  SCROLL TO NAVIGATE";
         String fitted = fit(right, frameW - 24 - font.width(left) - 10);
         g.drawString(font, left, frameX + 12, y, MUTED, false);
         g.drawString(font, fitted, frameX + frameW - 12 - font.width(fitted), y, MUTED, false);
     }
 
-    @Override
+        @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit hit = hits.get(i);
