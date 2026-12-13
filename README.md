@@ -48,3 +48,9 @@ Push to GitHub or run the CLOCK CLIENT build workflow from Actions. It uses JDK 
 - All new modules appear in the ClickGUI and support individual configurable toggle keys.
 
 CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, automated attacks, aim assistance, autoclicking, or reach manipulation.
+
+
+## Build and rendering improvements
+- Build Assist is a read-only construction HUD: hold a block to see the selected stack and total matching blocks carried in inventory, with optional offhand counting. It never places blocks automatically.
+- StorageFinder and SpawnerFinder now scan nearby loaded chunks incrementally across client ticks instead of processing the entire scan area in one tick. Refresh interval, chunks-per-tick budget, and maximum markers are configurable.
+- ESP keeps the previous completed result visible while the next scan runs, prioritizes nearby chunks, and refreshes immediately after the player changes chunk.
