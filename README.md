@@ -75,3 +75,9 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Shows live block coordinates, eight-way compass direction, and horizontal movement speed in blocks per second.
 - Each line can be enabled independently; position and opacity are configurable.
 - Uses local player movement data only and does not send extra network requests.
+
+
+## Auto Totem
+- Equips a carried Totem of Undying into the offhand using the standard player-inventory SWAP action.
+- Configurable hotbar-first or main-inventory-first search, optional replacement of an occupied offhand, and swap delay.
+- Does not issue clicks while another screen or container is open; no packet spam or anti-cheat bypass behavior.
