@@ -38,6 +38,7 @@ Push to GitHub or run the CLOCK CLIENT build workflow from Actions. It uses JDK 
 ## Added visual and combat-information tools
 - Amethyst Finder scans a limited nearby area of already-loaded chunks and marks exposed budding amethyst and crystal buds/clusters. Markers use normal depth testing and do not render through solid blocks.
 - Chunk Inspector displays current chunk and region coordinates plus the number of block entities in the already-loaded current chunk. The threshold is only a rough metadata warning, not proof of an unusual or valuable chunk.
+- Sus Chunk scans only already-loaded nearby chunks, ranks them by block-entity count, draws depth-tested chunk outlines, and can list the highest-count candidates in a HUD. High counts are heuristic only; farms, villages, and storage areas can all trigger it. It does not request chunks or extract hidden/unloaded chunk data.
 - Combat HUD shows vanilla attack cooldown and registered entity hits per second.
 - Armor HUD displays equipped armour durability.
 - Keystrokes displays WASD and optional mouse-button state.
