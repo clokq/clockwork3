@@ -40,6 +40,8 @@ Push to GitHub or run the CLOCK CLIENT build workflow from Actions. It uses JDK 
 - Chunk Inspector displays current chunk and region coordinates plus the number of block entities in the already-loaded current chunk. The threshold is only a rough metadata warning, not proof of an unusual or valuable chunk.
 - Sus Chunk scans only already-loaded nearby chunks, ranks them by block-entity count, draws depth-tested chunk outlines, and can list the highest-count candidates in a HUD. High counts are heuristic only; farms, villages, and storage areas can all trigger it. It does not request chunks or extract hidden/unloaded chunk data.
 - Combat HUD shows vanilla attack cooldown and registered entity hits per second.
+- Target HUD displays the entity currently under the crosshair, with optional health and distance details.
+- Totem Counter counts Totems of Undying in the player's inventory and optional offhand.
 - Armor HUD displays equipped armour durability.
 - Keystrokes displays WASD and optional mouse-button state.
 - All new modules appear in the ClickGUI and support individual configurable toggle keys.
