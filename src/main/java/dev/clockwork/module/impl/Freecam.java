@@ -4,6 +4,7 @@ import dev.clockwork.module.Category;
 import dev.clockwork.module.Module;
 import dev.clockwork.setting.Settings.*;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public class Freecam extends Module {
@@ -16,6 +17,7 @@ public class Freecam extends Module {
 
     private RemotePlayer cam;
     private Vec3 origin, vel = Vec3.ZERO;
+    private float lastBodyYaw, lastBodyPitch;
 
     public Freecam() { super("Freecam", "Detach the camera from your body.", Category.PLAYER); }
 
@@ -25,6 +27,8 @@ public class Freecam extends Module {
         cam.copyPosition(mc.player);
         cam.setYHeadRot(mc.player.getYHeadRot());
         origin = mc.player.position();
+        lastBodyYaw = mc.player.getYRot();
+        lastBodyPitch = mc.player.getXRot();
         vel = Vec3.ZERO;
         active = true;
         mc.setCameraEntity(cam);
@@ -39,7 +43,15 @@ public class Freecam extends Module {
             setEnabled(false);
             return;
         }
-        // Do not copy the body's rotation here: the detached camera must keep its own mouse-controlled view.
+        // Mouse input rotates the real player; transfer only this tick's rotation delta
+        // to the detached camera so its view follows the mouse without snapping.
+        float yawDelta = Mth.wrapDegrees(mc.player.getYRot() - lastBodyYaw);
+        float pitchDelta = mc.player.getXRot() - lastBodyPitch;
+        cam.setYRot(cam.getYRot() + yawDelta);
+        cam.setXRot(Mth.clamp(cam.getXRot() + pitchDelta, -90.0f, 90.0f));
+        cam.setYHeadRot(cam.getYRot());
+        lastBodyYaw = mc.player.getYRot();
+        lastBodyPitch = mc.player.getXRot();
         var o = mc.options;
         double f = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0);
         double s = (o.keyLeft.isDown() ? 1 : 0) - (o.keyRight.isDown() ? 1 : 0);
