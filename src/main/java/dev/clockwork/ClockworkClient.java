@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.clockwork.gui.ClickGui;
 import dev.clockwork.module.ModuleManager;
+import dev.clockwork.util.RenderUtil;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -25,13 +26,13 @@ public class ClockworkClient implements ClientModInitializer {
         });
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
             Minecraft mc = Minecraft.getInstance();
-            Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
-            PoseStack ps = ctx.matrices();
-            ps.pushPose();
-            ps.translate(-cam.x, -cam.y, -cam.z);
-            ModuleManager.render(ps, ctx.consumers(), cam);
-            dev.clockwork.util.RenderUtil.flush();
-            ps.popPose();
+            Vec3 camera = mc.gameRenderer.getMainCamera().position();
+            PoseStack matrices = ctx.matrices();
+            matrices.pushPose();
+            matrices.translate(-camera.x, -camera.y, -camera.z);
+            ModuleManager.render(matrices, ctx.consumers(), camera);
+            RenderUtil.flush();
+            matrices.popPose();
         });
     }
 }
