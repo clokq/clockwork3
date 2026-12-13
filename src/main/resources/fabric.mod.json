@@ -3,9 +3,8 @@
   "id": "clockwork",
   "version": "${version}",
   "name": "CLOCK CLIENT",
-  "description": "A modular clockwork-themed client with ESP, freecam, Xray, AntiVanish and sky customization.",
+  "description": "A modular client-side utility and visualisation client for Minecraft 1.21.11.",
   "environment": "client",
-  "icon": "assets/clockwork/logo.png",
   "entrypoints": { "client": ["dev.clockwork.ClockworkClient"] },
   "mixins": ["clockwork.mixins.json"],
   "depends": { "fabricloader": ">=0.18.1", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
