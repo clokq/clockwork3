@@ -57,7 +57,8 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 
 
 ## Combat Trainer
-- Read-only practice overlay for the living entity already under the vanilla crosshair.
-- Shows target distance, whether the target is inside the configurable practice range, and vanilla attack cooldown.
-- Optional depth-tested outline highlights the target green when inside the practice range and red when outside.
-- Does not automate attacks, aiming, clicks, or movement, and does not render targets through walls.
+- Read-only target selector scans living entities in a 12-block window and configurable field-of-view cone.
+- Target type can be Players or All living; priority can be smallest angle, closest, or lowest health.
+- HUD reports distance, practice-range status, yaw/pitch aim offset, total angular offset, crosshair alignment, and vanilla attack cooldown.
+- Optional depth-tested outline highlights the selected candidate.
+- Does not rotate the camera, attack, click, or alter entity movement; no through-wall target rendering.
