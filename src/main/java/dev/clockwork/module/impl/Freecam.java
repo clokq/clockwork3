@@ -35,10 +35,11 @@ public class Freecam extends Module {
         cam = null;
     }
     @Override public void onTick() {
-        if (cam == null || mc.player == null) return;
-        // your real body stays put (KeyboardInputMixin zeroes its input); the mouse still turns the camera
-        cam.setYRot(mc.player.getYRot()); cam.setXRot(mc.player.getXRot());
-        cam.setYHeadRot(mc.player.getYRot());
+        if (mc.player == null || mc.level == null || cam == null) {
+            setEnabled(false);
+            return;
+        }
+        // Do not copy the body's rotation here: the detached camera must keep its own mouse-controlled view.
         var o = mc.options;
         double f = (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0);
         double s = (o.keyLeft.isDown() ? 1 : 0) - (o.keyRight.isDown() ? 1 : 0);
