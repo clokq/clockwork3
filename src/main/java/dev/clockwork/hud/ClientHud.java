@@ -43,6 +43,36 @@ public final class ClientHud {
             }
         }
 
+        dev.clockwork.module.impl.CombatTrainerModule trainer =
+                find(dev.clockwork.module.impl.CombatTrainerModule.class);
+        if (trainer != null && trainer.enabled) {
+            net.minecraft.world.entity.LivingEntity practiceTarget = trainer.currentTarget();
+            List<String> lines = new ArrayList<>();
+            String title = practiceTarget == null ? "COMBAT TRAINER" : practiceTarget.getName().getString();
+            if (practiceTarget == null) {
+                lines.add("Aim at a living target");
+            } else {
+                double distance = trainer.targetDistance();
+                if (trainer.showDistance.on()) {
+                    lines.add(String.format(java.util.Locale.ROOT, "Distance: %.2f blocks", distance));
+                }
+                if (trainer.showRangeStatus.on()) {
+                    lines.add(trainer.isInPracticeRange()
+                            ? "Range: IN RANGE (" + String.format(java.util.Locale.ROOT, "%.1f", trainer.practiceRange.get()) + ")"
+                            : "Range: OUTSIDE (" + String.format(java.util.Locale.ROOT, "%.1f", trainer.practiceRange.get()) + ")");
+                }
+            }
+            if (trainer.showCooldown.on()) {
+                int ready = Math.round(client.player.getAttackStrengthScale(0.0f) * 100.0f);
+                lines.add("Attack cooldown: " + ready + "%");
+            }
+            int panelWidth = 196;
+            int panelHeight = 22 + lines.size() * 12;
+            int[] p = position(trainer.anchor.value, panelWidth, panelHeight, graphics);
+            panel(graphics, p[0], p[1], panelWidth, panelHeight, title, lines,
+                    accent, trainer.opacity.f());
+        }
+
         TargetHudModule targetHud = find(TargetHudModule.class);
         if (targetHud != null && targetHud.enabled && client.hitResult instanceof EntityHitResult entityHit) {
             Entity target = entityHit.getEntity();
