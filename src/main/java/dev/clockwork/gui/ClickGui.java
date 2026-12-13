@@ -91,7 +91,7 @@ public class ClickGui extends Screen {
             g.drawString(font, v, x + PANEL_W - 8 - font.width(v), y + 4, ACCENT, false);
             hits.add(new Hit(x, y, PANEL_W, SET_H, e -> { md.cycle(e.button() == 1 ? -1 : 1); m.onSettingChanged(); }, null));
         } else if (s instanceof Num n) {
-            slider(g, m, n.name, String.format(n.step >= 1 ? "%.0f" : "%.2f", n.get()),
+            slider(g, n.name, String.format(n.step >= 1 ? "%.0f" : "%.2f", n.get()),
                     (n.get() - n.min) / (n.max - n.min), l, y, w, f -> n.set(n.min + f * (n.max - n.min)));
         } else if (s instanceof Color c) {
             g.drawString(font, c.name + (c.rainbow ? " (rainbow)" : ""), l, y + 3, TEXT, false);
@@ -104,14 +104,14 @@ public class ClickGui extends Screen {
             g.fill(hx - 1, by - 2, hx + 2, by + 6, 0xFFFFFFFF);
             hits.add(new Hit(l, by - 3, w, 10, e -> { if (e.button() == 1) { c.rainbow = !c.rainbow; m.onSettingChanged(); } else c.value = clamp((float) ((e.x() - l) / w)); },
                     mx -> c.value = clamp((float) ((mx - l) / w))));
-            slider(g, m, "Opacity", (int) (c.alpha * 100) + "%", c.alpha, l, y + SET_H, w, f -> c.alpha = (float) f);
-            slider(g, m, "Brightness", (int) (c.bri * 100) + "%", c.bri, l, y + SET_H * 2, w, f -> c.bri = (float) Math.max(0.15, f));
+            slider(g, "Opacity", (int) (c.alpha * 100) + "%", c.alpha, l, y + SET_H, w, f -> c.alpha = f.floatValue());
+            slider(g, "Brightness", (int) (c.bri * 100) + "%", c.bri, l, y + SET_H * 2, w, f -> c.bri = f.floatValue());
             return y + SET_H * 3;
         }
         return y + SET_H;
     }
 
-    private void slider(GuiGraphics g, Module m, String name, String val, double frac, int l, int y, int w, Consumer<Double> set) {
+    private void slider(GuiGraphics g, String name, String val, double frac, int l, int y, int w, Consumer<Double> set) {
         frac = Math.max(0, Math.min(1, frac));
         g.drawString(font, name, l, y + 2, SUBTEXT, false);
         g.drawString(font, val, l + w - font.width(val), y + 2, TEXT, false);
