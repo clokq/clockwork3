@@ -1,8 +1,10 @@
 package dev.clockwork.module;
 
 import com.google.gson.*;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.clockwork.module.impl.*;
+import dev.clockwork.module.impl.ClientAppearanceModule;
 import dev.clockwork.sound.SoundEspModule;
 import dev.clockwork.setting.Settings.Setting;
 import java.io.Reader;
@@ -10,6 +12,7 @@ import java.io.Writer;
 import java.nio.file.*;
 import java.util.*;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,6 +35,7 @@ public final class ModuleManager {
         MODULES.add(new AntiVanish());
         MODULES.add(new SkyModule());
         MODULES.add(new SoundEspModule());
+        MODULES.add(new ClientAppearanceModule());
         load();
     }
 
@@ -48,7 +52,18 @@ public final class ModuleManager {
     }
 
     public static void tick() {
-        for (Module module : MODULES) if (module.enabled) module.onTick();
+        Minecraft client = Minecraft.getInstance();
+        for (Module module : MODULES) {
+            boolean down = module.keybind >= 0
+                    && InputConstants.isKeyDown(client.getWindow(), module.keybind);
+            if (down && !module.keybindWasDown
+                    && client.player != null && client.level != null && client.screen == null) {
+                module.toggle();
+                save();
+            }
+            module.keybindWasDown = down;
+            if (module.enabled) module.onTick();
+        }
     }
 
     public static void render(PoseStack matrices, MultiBufferSource buffers, Vec3 camera) {
@@ -60,6 +75,7 @@ public final class ModuleManager {
         for (Module module : MODULES) {
             JsonObject state = new JsonObject();
             state.addProperty("enabled", module.enabled);
+            state.addProperty("keybind", module.keybind);
             for (Setting<?> setting : module.settings) setting.save(state);
             root.add(module.name, state);
         }
@@ -91,6 +107,14 @@ public final class ModuleManager {
             for (Module module : MODULES) {
                 if (!root.has(module.name) || !root.get(module.name).isJsonObject()) continue;
                 JsonObject state = root.getAsJsonObject(module.name);
+                if (state.has("keybind") && state.get("keybind").isJsonPrimitive()) {
+                    try {
+                        int key = state.get("keybind").getAsInt();
+                        module.keybind = key >= 0 ? key : -1;
+                    } catch (RuntimeException ignored) {
+                        module.keybind = -1;
+                    }
+                }
                 for (Setting<?> setting : module.settings) {
                     try { setting.load(state); }
                     catch (RuntimeException exception) {

@@ -15,7 +15,10 @@ public class StorageFinder extends BlockEsp {
     private final Color dropperColor = add(new Color("Dropper colour", 0.55f, 0.9f));
     private final Color hopperColor  = add(new Color("Hopper colour", 0.0f, 0.9f));
 
-    public StorageFinder() { super("StorageFinder", "Highlights chests, shulkers and droppers."); }
+    public StorageFinder() {
+        super("StorageFinder", "Highlights chests, shulkers and droppers.");
+        range.set(256);
+    }
 
     @Override protected Color colorFor(BlockEntity be) {
         if (be instanceof ChestBlockEntity)       return chests.on()   ? chestColor   : null; // incl. trapped

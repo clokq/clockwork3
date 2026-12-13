@@ -4,7 +4,9 @@ import dev.clockwork.ClockworkClient;
 import dev.clockwork.module.Category;
 import dev.clockwork.module.Module;
 import dev.clockwork.module.ModuleManager;
+import dev.clockwork.module.impl.ClientAppearanceModule;
 import dev.clockwork.setting.Settings.*;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,17 +21,18 @@ import org.lwjgl.glfw.GLFW;
 
 /** Three-panel CLOCK CLIENT control center with independent module and settings scrolling. */
 public final class ClickGui extends Screen {
-    private static final int PANEL = 0xF014151B;
-    private static final int PANEL_ALT = 0xF01B1D25;
+    private int PANEL = 0xF014151B;
+    private int PANEL_ALT = 0xF01B1D25;
     private static final int CARD = 0xE9232630;
     private static final int HOVER = 0xF0323540;
     private static final int SELECTED = 0xF03B3020;
-    private static final int GOLD = 0xFFFFC45B;
-    private static final int GOLD_DARK = 0xFF9B7134;
-    private static final int CRIMSON = 0xFF8F3042;
+    private int GOLD = 0xFFFFC45B;
+    private int GOLD_DARK = 0xFF9B7134;
+    private int CRIMSON = 0xFF8F3042;
     private static final int TEXT = 0xFFF2F0E9;
     private static final int MUTED = 0xFFAAA69B;
     private static final int TRACK = 0xFF0B0D12;
+    private int dimAlpha = 116;
     private static final int MODULE_H = 42;
     private static final int MODULE_GAP = 5;
     private static final int SET_GAP = 7;
@@ -49,6 +52,7 @@ public final class ClickGui extends Screen {
     private int navX, listX, detailX, listW, detailW;
     private int contentTop, contentBottom, listTop, settingsTop;
     private int moduleScroll, settingsScroll;
+    private String listeningModuleName;
     private final long openedAt = System.currentTimeMillis();
 
     public ClickGui() {
@@ -64,9 +68,10 @@ public final class ClickGui extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         hits.clear();
         calculateLayout();
+        refreshTheme();
 
         float fade = Math.min(1.0f, (System.currentTimeMillis() - openedAt) / 180.0f);
-        g.fill(0, 0, width, height, ((int) (116 * fade) << 24));
+        g.fill(0, 0, width, height, ((int) (dimAlpha * fade) << 24));
 
         rounded(g, frameX + 3, frameY + 4, frameW, frameH, 0x88000000);
         rounded(g, frameX, frameY, frameW, frameH, PANEL);
@@ -94,7 +99,7 @@ public final class ClickGui extends Screen {
         detailX = listX + listW;
         detailW = frameX + frameW - 8 - detailX;
         listTop = contentTop + 34;
-        settingsTop = contentTop + 92;
+        settingsTop = contentTop + 121;
     }
 
     private void drawHeader(GuiGraphics g) {
@@ -228,9 +233,30 @@ public final class ClickGui extends Screen {
 
         g.drawString(font, module.enabled ? "RUNNING" : "STOPPED",
                 detailX + 15, contentTop + 53, module.enabled ? GOLD : MUTED, false);
-        g.drawString(font, "SETTINGS", detailX + 15, contentTop + 76, TEXT, false);
-        g.fill(detailX + 15, contentTop + 90, detailX + detailW - 12,
-                contentTop + 91, GOLD_DARK);
+
+        int bindY = contentTop + 69;
+        int bindW = Math.min(118, Math.max(82, detailW - 118));
+        int bindX = detailX + detailW - bindW - 12;
+        g.drawString(font, "TOGGLE KEY", detailX + 15, bindY + 7, MUTED, false);
+        boolean listening = module.name.equals(listeningModuleName);
+        rounded(g, bindX, bindY, bindW, 23, listening ? 0xFF48351F : CARD);
+        String bindText = listening ? "PRESS A KEY" : keyName(module.keybind);
+        g.drawCenteredString(font, fit(bindText, bindW - 8), bindX + bindW / 2,
+                bindY + 7, listening ? GOLD : TEXT);
+        hits.add(new Hit(bindX, bindY, bindW, 23, event -> {
+            if (event.button() == 1) {
+                module.keybind = -1;
+                module.keybindWasDown = false;
+                listeningModuleName = null;
+                ModuleManager.save();
+            } else {
+                listeningModuleName = module.name;
+            }
+        }, null));
+
+        g.drawString(font, "SETTINGS", detailX + 15, contentTop + 100, TEXT, false);
+        g.fill(detailX + 15, contentTop + 114, detailX + detailW - 12,
+                contentTop + 115, GOLD_DARK);
 
         if (module.settings.isEmpty()) {
             g.drawString(font, "No configurable settings.", detailX + 15,
@@ -404,6 +430,41 @@ public final class ClickGui extends Screen {
         return Math.max(0.0f, Math.min(1.0f, value));
     }
 
+    private void refreshTheme() {
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        if (appearance == null) return;
+        int rgb = appearance.accent.rgb();
+        GOLD = 0xFF000000 | rgb;
+        GOLD_DARK = blend(GOLD, 0xFF15131A, 0.62f);
+        CRIMSON = blend(GOLD, 0xFF21131A, 0.64f);
+        int panelA = Math.round(appearance.panelOpacity.f() * 255.0f);
+        PANEL = (panelA << 24) | 0x0014151B;
+        PANEL_ALT = (Math.max(120, panelA - 9) << 24) | 0x001B1D25;
+        dimAlpha = Math.round(appearance.backgroundDim.f() * 255.0f);
+    }
+
+    private static int blend(int foreground, int background, float amount) {
+        float t = Math.max(0.0f, Math.min(1.0f, amount));
+        int r = Math.round(((foreground >> 16) & 255) * (1 - t) + ((background >> 16) & 255) * t);
+        int g = Math.round(((foreground >> 8) & 255) * (1 - t) + ((background >> 8) & 255) * t);
+        int b = Math.round((foreground & 255) * (1 - t) + (background & 255) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private String keyName(int keyCode) {
+        if (keyCode < 0) return "UNBOUND";
+        try {
+            return InputConstants.getKey(keyCode, 0).getDisplayName().getString().toUpperCase(Locale.ROOT);
+        } catch (RuntimeException exception) {
+            return "KEY " + keyCode;
+        }
+    }
+
+    private Module findModule(String name) {
+        for (Module module : ModuleManager.MODULES) if (module.name.equals(name)) return module;
+        return null;
+    }
+
     private void drawFooter(GuiGraphics g) {
         int y = frameY + frameH - 16;
         String left = "CLOCKWORK  /  CLIENT-SIDE UTILITIES";
@@ -457,6 +518,25 @@ public final class ClickGui extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (listeningModuleName != null) {
+            Module target = findModule(listeningModuleName);
+            int key = event.key();
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                listeningModuleName = null;
+                return true;
+            }
+            if (target != null) {
+                if (key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE) {
+                    target.keybind = -1;
+                } else if (key >= 0) {
+                    target.keybind = key;
+                }
+                target.keybindWasDown = false;
+                ModuleManager.save();
+            }
+            listeningModuleName = null;
+            return true;
+        }
         if (event.key() == GLFW.GLFW_KEY_RIGHT_SHIFT || event.key() == GLFW.GLFW_KEY_ESCAPE) {
             onClose();
             return true;

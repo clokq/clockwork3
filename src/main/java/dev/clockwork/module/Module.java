@@ -15,6 +15,10 @@ public abstract class Module {
     public final List<Setting<?>> settings = new ArrayList<>();
     public boolean enabled;
     public boolean expanded; // GUI state
+    /** GLFW key code used to toggle this module; -1 means unbound. */
+    public int keybind = -1;
+    /** Internal edge state so a held key only toggles once. */
+    public boolean keybindWasDown;
 
     protected Module(String name, String description, Category category) {
         this.name = name; this.description = description; this.category = category;
