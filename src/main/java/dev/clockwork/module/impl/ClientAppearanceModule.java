@@ -19,7 +19,7 @@ public final class ClientAppearanceModule extends Module {
     // ClickGUI layout and fit controls. GUI scale is applied when the menu is reopened.
     public final Num uiScale = add(new Num("GUI scale (reopen menu)", 0.92, 0.70, 1.0, 0.01));
     public final Mode layout = add(new Mode("Layout style", "Auto", "Three panel", "Compact"));
-    public final Num categoryWidth = add(new Num("Category rail width", 124, 96, 176, 2));
+    public final Num categoryWidth = add(new Num("Category rail width", 220, 140, 340, 2));
     public final Num moduleWidth = add(new Num("Module card width target", 280, 220, 520, 5));
     public final Mode cardSize = add(new Mode("Module row height", "Comfortable", "Compact", "Large"));
     public final Bool showDescriptions = add(new Bool("Module descriptions", true));
