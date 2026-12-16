@@ -66,12 +66,16 @@ public abstract class BlockEsp extends Module {
         int centerX = mc.player.chunkPosition().x;
         int centerZ = mc.player.chunkPosition().z;
         boolean moved = centerX != scanCenterX || centerZ != scanCenterZ;
-        if (moved || (scanComplete && ++ticksSinceComplete >= refreshInterval.i())) {
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        int refreshTicks = appearance == null ? refreshInterval.i()
+                : appearance.effectiveScanDelay(refreshInterval.i());
+        if (moved || (scanComplete && ++ticksSinceComplete >= refreshTicks)) {
             beginScan(centerX, centerZ);
         }
         if (scanComplete) return;
 
         int budget = chunksPerTick.i();
+        if (appearance != null) budget = appearance.effectiveChunkBudget(budget);
         while (budget-- > 0 && scanIndex < scanQueue.size()) {
             ChunkCoord coordinate = scanQueue.get(scanIndex++);
             LevelChunk chunk = mc.level.getChunkSource().getChunkNow(coordinate.x(), coordinate.z());
@@ -130,7 +134,11 @@ public abstract class BlockEsp extends Module {
 
     @Override public void onWorldRender(PoseStack ps, MultiBufferSource buffers, Vec3 cam) {
         boolean outline = !mode.is("Filled"), fill = !mode.is("Outline");
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        int renderCap = appearance == null ? maxMarkers.i() : appearance.effectiveEspCap(maxMarkers.i());
+        int rendered = 0;
         for (Hit hit : hits) {
+            if (rendered++ >= renderCap) break;
             double distance = Math.sqrt(hit.pos().distToCenterSqr(cam));
             float fade = fadeWithDistance.on()
                     ? (float) Math.max(0.15, 1.0 - distance / range.get()) : 1.0f;
