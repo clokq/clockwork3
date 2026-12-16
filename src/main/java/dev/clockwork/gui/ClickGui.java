@@ -404,6 +404,7 @@ public final class ClickGui extends Screen {
                     settingsScroll = 0;
                     if (event.button() == 1) {
                         target.toggle();
+                        invalidateModuleCache();
                         ModuleManager.save();
                     }
                 }, null));
@@ -515,6 +516,7 @@ public final class ClickGui extends Screen {
                 module.favorite ? "★" : "☆", module.favorite ? GOLD : MUTED);
         hits.add(new Hit(panelX + panelW - 26, panelY + 31, 19, 19, event -> {
             module.favorite = !module.favorite;
+            invalidateModuleCache();
             ModuleManager.save();
         }, null));
 
@@ -530,6 +532,7 @@ public final class ClickGui extends Screen {
                 module.enabled ? "DISABLE" : "ENABLE", module.enabled);
         hits.add(new Hit(buttonX, buttonY, buttonW, 24, event -> {
             module.toggle();
+            invalidateModuleCache();
             ModuleManager.save();
         }, null));
 
