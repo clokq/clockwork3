@@ -139,7 +139,7 @@ public final class ClickGui extends Screen {
         frameH = Math.max(220, Math.min(1400, Math.round(logicalHeight * 0.90f)));
         frameX = (logicalWidth - frameW) / 2;
         frameY = (logicalHeight - frameH) / 2;
-        contentTop = frameY + 43;
+        contentTop = frameY + 29;
         contentBottom = frameY + frameH - 25;
 
         compactLayout = appearance != null
@@ -158,11 +158,11 @@ public final class ClickGui extends Screen {
         detailX = settingsOpen ? listX : mainRight;
         detailW = Math.max(100, mainRight - detailX);
 
-        listTop = contentTop + 43;
-        settingsTop = contentTop + 118;
+        listTop = contentTop + 39;
+        settingsTop = contentTop + 112;
 
         String cardMode = appearance == null ? "Comfortable" : appearance.cardSize.value;
-        cardHeight = "Compact".equals(cardMode) ? 34 : ("Large".equals(cardMode) ? 48 : 41);
+        cardHeight = "Compact".equals(cardMode) ? 32 : ("Large".equals(cardMode) ? 46 : 38);
         cardGap = "Compact".equals(cardMode) ? 5 : ("Large".equals(cardMode) ? 8 : 6);
     }
 
@@ -171,9 +171,9 @@ public final class ClickGui extends Screen {
         g.fill(frameX + 1, frameY + 2, frameX + frameW - 1, frameY + 3, GOLD_DARK);
 
         g.blit(RenderPipelines.GUI_TEXTURED, ClockworkClient.LOGO,
-                frameX + 9, frameY + 7, 0, 0, 24, 24, 256, 256);
-        g.drawString(font, "CLOCK CLIENT", frameX + 39, frameY + 8, TEXT, true);
-        g.drawString(font, "FABRIC 1.21.11", frameX + 39, frameY + 21, MUTED, false);
+                frameX + 9, frameY + 4, 0, 0, 20, 20, 256, 256);
+        g.drawString(font, "CLOCK CLIENT", frameX + 36, frameY + 5, TEXT, true);
+        g.drawString(font, "FABRIC 1.21.11", frameX + 36, frameY + 17, MUTED, false);
 
         int active = 0;
         for (Module module : ModuleManager.MODULES) if (module.enabled) active++;
@@ -182,8 +182,8 @@ public final class ClickGui extends Screen {
         int right = frameX + frameW - 12;
         int totalW = font.width(totalText) + 18;
         int activeW = font.width(activeText) + 18;
-        pill(g, right - totalW, frameY + 10, totalW, 18, 0xFF252832, totalText, MUTED);
-        pill(g, right - totalW - activeW - 6, frameY + 10, activeW, 18,
+        pill(g, right - totalW, frameY + 5, totalW, 17, 0xFF252832, totalText, MUTED);
+        pill(g, right - totalW - activeW - 6, frameY + 5, activeW, 17,
                 active > 0 ? 0xFF3B2B20 : 0xFF252832, activeText, active > 0 ? GOLD : MUTED);
 
         g.fill(frameX + 8, contentTop - 1, frameX + frameW - 8, contentTop, 0xFF343843);
@@ -192,41 +192,41 @@ public final class ClickGui extends Screen {
         private void drawCategories(GuiGraphics g, int mx, int my) {
         int right = listX;
         g.fill(navX, contentTop, right, contentBottom, PANEL_ALT);
-        g.drawString(font, "MENU", navX + 9, contentTop + 9, GOLD, true);
-        g.drawString(font, "LIBRARY", navX + 9, contentTop + 22, MUTED, false);
+        g.drawString(font, "MENU", navX + 9, contentTop + 6, GOLD, true);
+        g.drawString(font, "LIBRARY", navX + 9, contentTop + 18, MUTED, false);
 
-        int y = contentTop + 40;
+        int y = contentTop + 32;
         for (Category category : Category.values()) {
             int rowY = y;
             boolean selected = category == selectedCategory;
             boolean hover = mx >= navX + 3 && mx < right - 3
-                    && my >= rowY && my < rowY + 29;
+                    && my >= rowY && my < rowY + 28;
 
             if (selected) {
-                rounded(g, navX + 3, rowY, right - navX - 6, 28, SELECTED);
-                g.fill(navX + 3, rowY + 5, navX + 5, rowY + 23, GOLD);
+                rounded(g, navX + 3, rowY, right - navX - 6, 27, SELECTED);
+                g.fill(navX + 3, rowY + 5, navX + 5, rowY + 22, GOLD);
             } else if (hover) {
-                rounded(g, navX + 3, rowY, right - navX - 6, 28, HOVER);
+                rounded(g, navX + 3, rowY, right - navX - 6, 27, HOVER);
             }
 
-            rounded(g, navX + 8, rowY + 5, 17, 17,
+            rounded(g, navX + 8, rowY + 5, 16, 16,
                     selected ? 0xFF49351F : 0xFF292C35);
             String glyph = category.label.substring(0, 1).toUpperCase(Locale.ROOT);
-            g.drawCenteredString(font, glyph, navX + 16, rowY + 10, selected ? GOLD : MUTED);
+            g.drawCenteredString(font, glyph, navX + 16, rowY + 9, selected ? GOLD : MUTED);
 
             if (right - navX > 82) {
                 String label = fit(category.label.toUpperCase(Locale.ROOT), right - navX - 50);
-                g.drawString(font, label, navX + 31, rowY + 10, selected ? TEXT : MUTED, false);
+                g.drawString(font, label, navX + 30, rowY + 9, selected ? TEXT : MUTED, false);
             }
             if (!compactLayout) {
                 String count = Integer.toString(ModuleManager.in(category).size());
                 int countW = font.width(count) + 8;
-                pill(g, right - countW - 5, rowY + 6, countW, 15,
+                pill(g, right - countW - 5, rowY + 6, countW, 14,
                         selected ? 0xFF49351F : 0xFF22252D, count, selected ? GOLD : MUTED);
             }
 
             final Category target = category;
-            hits.add(new Hit(navX + 3, rowY, right - navX - 6, 28, event -> {
+            hits.add(new Hit(navX + 3, rowY, right - navX - 6, 27, event -> {
                 selectedCategory = target;
                 settingsOpen = false;
                 searchFocused = false;
@@ -236,7 +236,7 @@ public final class ClickGui extends Screen {
                 moduleScroll = 0;
                 settingsScroll = 0;
             }, null));
-            y += 33;
+            y += 31;
         }
 
         int cardY = contentBottom - 39;
@@ -257,7 +257,7 @@ public final class ClickGui extends Screen {
         for (Module module : modules) if (module.enabled) enabled++;
 
         int searchX = listX + 9;
-        int searchY = contentTop + 5;
+        int searchY = contentTop + 3;
         int filterW = 58;
         int filterX = mainRight - filterW - 10;
         int searchW = Math.max(120, filterX - searchX - 8);
@@ -285,8 +285,8 @@ public final class ClickGui extends Screen {
                 : selectedCategory.label.toUpperCase(Locale.ROOT);
         String subtitle = title + "   /   " + enabled + " ENABLED   /   " + modules.size() + " TOTAL";
         g.drawString(font, fit(subtitle, mainRight - listX - 20),
-                listX + 10, contentTop + 31, MUTED, false);
-        g.fill(listX + 9, contentTop + 39, mainRight - 9, contentTop + 40, 0xFF30343E);
+                listX + 10, contentTop + 26, MUTED, false);
+        g.fill(listX + 9, contentTop + 34, mainRight - 9, contentTop + 35, 0xFF30343E);
 
         int gapX = 8;
         ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
@@ -296,7 +296,8 @@ public final class ClickGui extends Screen {
         int rows = (modules.size() + columns - 1) / columns;
         int visibleHeight = contentBottom - listTop - 5;
         int contentHeight = rows * (cardHeight + cardGap);
-        moduleScroll = clamp(moduleScroll, 0, Math.max(0, contentHeight - visibleHeight));
+        int maxModuleScroll = Math.max(0, contentHeight - visibleHeight);
+        moduleScroll = clamp(moduleScroll, 0, maxModuleScroll);
 
         boolean descriptions = appearance == null || appearance.showDescriptions.on();
         g.enableScissor(listX + 2, listTop, mainRight - 2, contentBottom - 3);
@@ -382,6 +383,14 @@ public final class ClickGui extends Screen {
             }
         }
         g.disableScissor();
+
+        if (maxModuleScroll > 0) {
+            int trackX = mainRight - 5;
+            int thumbH = Math.max(20, visibleHeight * visibleHeight / Math.max(1, contentHeight));
+            int thumbY = listTop + (visibleHeight - thumbH) * moduleScroll / maxModuleScroll;
+            g.fill(trackX, listTop, trackX + 2, listTop + visibleHeight, 0x663B414D);
+            rounded(g, trackX - 1, thumbY, 4, thumbH, GOLD_DARK);
+        }
 
         if (modules.isEmpty()) {
             rounded(g, listX + 10, listTop + 8, Math.max(4, listW - 20), 54, CARD);
@@ -527,6 +536,15 @@ public final class ClickGui extends Screen {
             y += h + SET_GAP;
         }
         g.disableScissor();
+
+        if (contentHeight > viewportHeight && viewportHeight > 0) {
+            int trackX = panelX + panelW - 8;
+            int thumbH = Math.max(20, viewportHeight * viewportHeight / Math.max(1, contentHeight));
+            int maxSettingsScroll = Math.max(1, contentHeight - viewportHeight);
+            int thumbY = settingsTop + (viewportHeight - thumbH) * settingsScroll / maxSettingsScroll;
+            g.fill(trackX, settingsTop, trackX + 2, settingsTop + viewportHeight, 0x663B414D);
+            rounded(g, trackX - 1, thumbY, 4, thumbH, GOLD_DARK);
+        }
     }
 
         private int settingHeight(Object setting) {
