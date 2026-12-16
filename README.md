@@ -98,3 +98,12 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - GUI effects are enabled by default; Performance mode and Reduce GUI Effects remain available.
 
 - Added System HUD with optional FPS, server ping, and JVM memory statistics.
+
+
+## Reference-style in-game ClickGUI
+- Default screen is a dark, compact module browser over the live Minecraft world with a slim category sidebar and a responsive two-column card grid.
+- Gear opens a dedicated, centred customization page for every module; Escape or Back returns to the browser.
+- Each module row has an animated enable switch, favourite pin and direct customization shortcut.
+- Module search results are cached and invalidated on actual filter changes, reducing repeated per-frame stream/list allocation.
+- Hover and switch transitions are eased per visible module. Reduce GUI Effects and Performance preset disable animation work for low-end systems.
+- Window size is proportional to the active game viewport. Card density and row height remain adjustable in Appearance.
