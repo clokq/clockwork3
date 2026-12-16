@@ -135,6 +135,8 @@ public final class ClickGui extends Screen {
     private void calculateLayout() {
         ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
 
+        frameW = Math.max(280, Math.min(2200, Math.round(logicalWidth * 0.76f)));
+        frameH = Math.max(220, Math.min(1400, Math.round(logicalHeight * 0.90f)));
         frameX = (logicalWidth - frameW) / 2;
         frameY = (logicalHeight - frameH) / 2;
         contentTop = frameY + 43;
