@@ -12,6 +12,7 @@ public final class ClientAppearanceModule extends Module {
     public static ClientAppearanceModule INSTANCE;
 
     public final Color accent = add(new Color("Accent colour", 0.105f, 1.0f));
+    public final Mode themePreset = add(new Mode("Interface theme", "Clockwork", "Crimson", "Ice", "Violet", "Emerald", "Custom"));
     public final Num panelOpacity = add(new Num("Panel opacity", 0.94, 0.62, 1.0, 0.01));
     public final Num backgroundDim = add(new Num("Background dim", 0.46, 0.10, 0.82, 0.01));
 
@@ -28,7 +29,7 @@ public final class ClientAppearanceModule extends Module {
     // Global controls for reducing background scan work and world-render marker load.
     public final Mode performancePreset = add(new Mode("Performance preset", "Balanced", "Performance", "Quality"));
     public final Num globalEspCap = add(new Num("Global ESP marker cap", 256, 32, 1024, 32));
-    public final Bool reduceGuiEffects = add(new Bool("Reduce GUI effects", true));
+    public final Bool reduceGuiEffects = add(new Bool("Reduce GUI effects", false));
 
     public int effectiveScanDelay(int baseTicks) {
         if (performancePreset.is("Performance")) return Math.min(400, baseTicks * 2);
