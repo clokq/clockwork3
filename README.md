@@ -96,3 +96,5 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Pin any module with the star on its card or settings panel; favourites persist in `config/clockwork.json`.
 - Added Clockwork, Crimson, Ice, Violet, Emerald, and Custom accent themes.
 - GUI effects are enabled by default; Performance mode and Reduce GUI Effects remain available.
+
+- Added System HUD with optional FPS, server ping, and JVM memory statistics.
