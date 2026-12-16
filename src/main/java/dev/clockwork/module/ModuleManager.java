@@ -48,6 +48,7 @@ public final class ModuleManager {
         MODULES.add(new KeystrokesModule());
         MODULES.add(new BuildAssistModule());
         MODULES.add(new SessionHudModule());
+        MODULES.add(new PerformanceHudModule());
         load();
     }
 
