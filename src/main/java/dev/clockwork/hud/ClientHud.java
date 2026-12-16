@@ -213,43 +213,83 @@ public final class ClientHud {
     }
 
     private static void drawKeystrokes(GuiGraphics g, Minecraft client, KeystrokesModule module, int accent) {
-        int width = 98, height = module.showMouse.on() ? 66 : 44;
+        int width = 104, height = module.showMouse.on() ? 72 : 48;
         int[] p = position(module.anchor.value, width, height, g);
         int x = p[0], y = p[1];
-        g.fill(x, y, x + width, y + height, 0xD914151B);
-        g.fill(x, y, x + 2, y + height, accent);
-        key(g, x + 35, y + 5, "W", client.options.keyUp.isDown(), accent);
-        key(g, x + 11, y + 28, "A", client.options.keyLeft.isDown(), accent);
-        key(g, x + 35, y + 28, "S", client.options.keyDown.isDown(), accent);
-        key(g, x + 59, y + 28, "D", client.options.keyRight.isDown(), accent);
+        roundRect(g, x + 2, y + 3, width, height, 0x65000000);
+        roundRect(g, x, y, width, height, 0xD910131B);
+        g.fill(x + 5, y + 1, x + width - 5, y + 2, (accent & 0x00FFFFFF) | 0x66000000);
+        g.fill(x + 1, y + 5, x + 3, y + height - 5, accent);
+        key(g, x + 41, y + 6, "W", client.options.keyUp.isDown(), accent);
+        key(g, x + 17, y + 29, "A", client.options.keyLeft.isDown(), accent);
+        key(g, x + 41, y + 29, "S", client.options.keyDown.isDown(), accent);
+        key(g, x + 65, y + 29, "D", client.options.keyRight.isDown(), accent);
         if (module.showMouse.on()) {
-            g.fill(x + 11, y + 51, x + 48, y + 63, client.options.keyAttack.isDown() ? accent : 0xFF292C35);
-            g.fill(x + 51, y + 51, x + 88, y + 63, client.options.keyUse.isDown() ? accent : 0xFF292C35);
-            g.drawCenteredString(client.font, "LMB", x + 29, y + 53, 0xFFF2F0E9);
-            g.drawCenteredString(client.font, "RMB", x + 69, y + 53, 0xFFF2F0E9);
+            keyWide(g, x + 17, y + 52, "LMB", client.options.keyAttack.isDown(), accent);
+            keyWide(g, x + 57, y + 52, "RMB", client.options.keyUse.isDown(), accent);
         }
     }
 
     private static void key(GuiGraphics g, int x, int y, String label, boolean pressed, int accent) {
-        g.fill(x, y, x + 22, y + 20, pressed ? accent : 0xFF292C35);
-        g.drawCenteredString(Minecraft.getInstance().font, label, x + 11, y + 6, 0xFFF2F0E9);
+        int fill = pressed ? accent : 0xFF252A34;
+        roundRect(g, x + 1, y + 2, 22, 19, 0x66000000);
+        roundRect(g, x, y, 22, 19, fill);
+        if (!pressed) g.fill(x + 2, y + 1, x + 20, y + 2, 0xFF424956);
+        g.drawCenteredString(Minecraft.getInstance().font, label, x + 11, y + 6,
+                pressed ? 0xFF11141A : 0xFFF2F0E9);
+    }
+
+    private static void keyWide(GuiGraphics g, int x, int y, String label, boolean pressed, int accent) {
+        roundRect(g, x, y, 36, 14, pressed ? accent : 0xFF252A34);
+        g.drawCenteredString(Minecraft.getInstance().font, label, x + 18, y + 3,
+                pressed ? 0xFF11141A : 0xFFF2F0E9);
     }
 
     private static void panel(GuiGraphics g, int x, int y, int width, int height,
                               String title, List<String> lines, int accent, float opacity) {
-        int alpha = Math.max(64, Math.min(245, Math.round(opacity * 255.0f)));
-        g.fill(x, y, x + width, y + height, (alpha << 24) | 0x0011161D);
-        g.fill(x, y, x + 2, y + height, accent);
-        g.drawString(Minecraft.getInstance().font, title, x + 8, y + 6, accent, true);
-        int lineY = y + 19;
+        int alpha = Math.max(80, Math.min(245, Math.round(opacity * 255.0f)));
+        int panel = (alpha << 24) | 0x0010141C;
+        int inset = (Math.max(45, alpha - 28) << 24) | 0x00191D27;
+        int softAccent = ((Math.max(24, alpha / 3)) << 24) | (accent & 0x00FFFFFF);
+
+        // Layered glass-like card, with a restrained accent glow and crisp outline.
+        roundRect(g, x + 2, y + 3, width, height, 0x65000000);
+        roundRect(g, x, y, width, height, panel);
+        roundRect(g, x + 1, y + 1, width - 2, height - 2, inset);
+        g.fill(x + 5, y + 1, x + width - 5, y + 2, softAccent);
+        g.fill(x + 1, y + 5, x + 3, y + height - 5, accent);
+        g.fill(x + 7, y + 20, x + width - 7, y + 21, 0x443F4654);
+
+        Minecraft client = Minecraft.getInstance();
+        String heading = title == null ? "CLOCK" : title.toUpperCase(java.util.Locale.ROOT);
+        String clippedTitle = heading;
+        while (!clippedTitle.isEmpty() && client.font.width(clippedTitle) > width - 30) {
+            clippedTitle = clippedTitle.substring(0, clippedTitle.length() - 1);
+        }
+        g.fill(x + 9, y + 7, x + 13, y + 11, accent);
+        g.drawString(client.font, clippedTitle, x + 18, y + 6, 0xFFF3EDE2, true);
+        g.fill(x + width - 13, y + 8, x + width - 9, y + 12, 0xFF67C58B);
+
+        int lineY = y + 26;
         for (String line : lines) {
-            String clipped = line;
-            while (!clipped.isEmpty() && Minecraft.getInstance().font.width(clipped) > width - 16) {
+            String clipped = line == null ? "" : line;
+            while (!clipped.isEmpty() && client.font.width(clipped) > width - 24) {
                 clipped = clipped.substring(0, clipped.length() - 1);
             }
-            g.drawString(Minecraft.getInstance().font, clipped, x + 8, lineY, 0xFFE3E2DE, false);
+            g.fill(x + 10, lineY + 3, x + 12, lineY + 5, accent);
+            g.drawString(client.font, clipped, x + 17, lineY, 0xFFE5E2DC, false);
             lineY += 12;
         }
+    }
+
+    private static void roundRect(GuiGraphics g, int x, int y, int width, int height, int color) {
+        if (width <= 0 || height <= 0) return;
+        if (width < 5 || height < 5) {
+            g.fill(x, y, x + width, y + height, color);
+            return;
+        }
+        g.fill(x + 2, y, x + width - 2, y + height, color);
+        g.fill(x, y + 2, x + width, y + height - 2, color);
     }
 
     private static int[] position(String anchor, int width, int height, GuiGraphics g) {
