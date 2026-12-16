@@ -7,8 +7,10 @@ import dev.clockwork.module.ModuleManager;
 import dev.clockwork.module.impl.ClientAppearanceModule;
 import dev.clockwork.setting.Settings.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -36,7 +38,15 @@ public final class ClickGui extends Screen {
     private float guiScale = 0.90f;
     private int logicalWidth, logicalHeight;
     private boolean compactLayout, showGrid, roundCorners;
-    private int cardHeight = 54, cardGap = 7;
+    private int cardHeight = 48, cardGap = 6;
+    private boolean settingsOpen;
+    private boolean moduleCacheDirty = true;
+    private List<Module> moduleCache = List.of();
+    private Category cachedCategory;
+    private String cachedSearch;
+    private boolean cachedActiveOnly;
+    private final Map<String, Float> hoverAnimation = new HashMap<>();
+    private final Map<String, Float> toggleAnimation = new HashMap<>();
 
     private record Hit(int x, int y, int w, int h,
                        Consumer<MouseButtonEvent> click, Consumer<Double> drag) {
@@ -106,8 +116,11 @@ public final class ClickGui extends Screen {
         double localMouseY = toVirtualY(mouseY);
         drawHeader(g);
         drawCategories(g, (int) localMouseX, (int) localMouseY);
-        drawModuleList(g, (int) localMouseX, (int) localMouseY);
-        drawSettings(g, (int) localMouseX, (int) localMouseY);
+        if (settingsOpen) {
+            drawSettings(g, (int) localMouseX, (int) localMouseY);
+        } else {
+            drawModuleList(g, (int) localMouseX, (int) localMouseY, delta, lowEffects);
+        }
         drawFooter(g);
 
         g.pose().popMatrix();
@@ -116,8 +129,9 @@ public final class ClickGui extends Screen {
     private void calculateLayout() {
         ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
 
-        frameW = Math.max(280, Math.min(1200, logicalWidth - 32));
-        frameH = Math.max(220, Math.min(760, logicalHeight - 32));
+        // Scale the window with the actual game viewport so it fills the screen without clipping.
+        frameW = Math.max(280, Math.min(1800, Math.round(logicalWidth * 0.88f)));
+        frameH = Math.max(220, Math.min(850, Math.round(logicalHeight * 0.82f)));
         frameX = (logicalWidth - frameW) / 2;
         frameY = (logicalHeight - frameH) / 2;
 
@@ -126,33 +140,29 @@ public final class ClickGui extends Screen {
 
         compactLayout = appearance != null
                 && (appearance.layout.is("Compact")
-                || (appearance.layout.is("Auto") && frameW < 820));
+                || (appearance.layout.is("Auto") && frameW < 920));
 
         navX = frameX + 9;
         int available = frameW - 18;
-        int navW = compactLayout ? 58
-                : (appearance == null ? 112 : appearance.categoryWidth.i());
+        int navW = compactLayout ? 64
+                : (appearance == null ? 124 : appearance.categoryWidth.i());
         navW = Math.max(52, Math.min(navW, Math.max(52, available / 4)));
 
-        // Reserve a settings column and give the module browser the remaining width.
-        int minimumDetail = Math.min(380, Math.max(190, (int) (frameW * 0.30)));
-        int maxList = Math.max(140, available - navW - minimumDetail);
-        int desiredList = appearance == null ? 680
-                : Math.max(480, Math.min(740, appearance.moduleWidth.i() + 420));
-        if (compactLayout) desiredList = Math.round((available - navW) * 0.58f);
-        listW = Math.max(120, Math.min(desiredList, maxList));
-
+        // The default view is a full-width module grid. Settings take over this area
+        // only after the user opens a module's gear button.
         listX = navX + navW;
-        detailX = listX + listW;
-        detailW = Math.max(100, frameX + frameW - 9 - detailX);
+        int mainRight = frameX + frameW - 9;
+        listW = Math.max(120, mainRight - listX);
+        detailX = settingsOpen ? listX : mainRight;
+        detailW = Math.max(100, mainRight - detailX);
 
         listTop = contentTop + (compactLayout ? 43 : 48);
         settingsTop = contentTop + (compactLayout ? 116 : 128);
 
         String cardMode = appearance == null ? "Comfortable" : appearance.cardSize.value;
-        cardHeight = "Compact".equals(cardMode) ? 48 : ("Large".equals(cardMode) ? 68 : 58);
-        if (compactLayout && "Comfortable".equals(cardMode)) cardHeight = 52;
-        cardGap = "Compact".equals(cardMode) ? 7 : ("Large".equals(cardMode) ? 10 : 8);
+        cardHeight = "Compact".equals(cardMode) ? 42 : ("Large".equals(cardMode) ? 54 : 48);
+        if (compactLayout && "Comfortable".equals(cardMode)) cardHeight = 46;
+        cardGap = "Compact".equals(cardMode) ? 6 : ("Large".equals(cardMode) ? 8 : 7);
     }
 
         private void drawHeader(GuiGraphics g) {
@@ -242,6 +252,8 @@ public final class ClickGui extends Screen {
             final Category target = category;
             hits.add(new Hit(navX + 3, rowY, right - navX - 6, 32, event -> {
                 selectedCategory = target;
+                settingsOpen = false;
+                invalidateModuleCache();
                 List<Module> next = ModuleManager.in(target);
                 selectedModuleName = next.isEmpty() ? null : next.get(0).name;
                 moduleScroll = 0;
@@ -259,8 +271,8 @@ public final class ClickGui extends Screen {
         }
     }
 
-    private void drawModuleList(GuiGraphics g, int mx, int my) {
-        g.fill(listX, contentTop, detailX, contentBottom, 0xD8171921);
+    private void drawModuleList(GuiGraphics g, int mx, int my, float delta, boolean lowEffects) {
+        g.fill(listX, contentTop, frameX + frameW - 9, contentBottom, 0xD8171921);
 
         List<Module> modules = visibleModules();
         int enabled = 0;
@@ -284,6 +296,7 @@ public final class ClickGui extends Screen {
             if (event.button() == 1) {
                 moduleSearch = "";
                 activeOnly = false;
+                invalidateModuleCache();
                 moduleScroll = 0;
                 selectedModuleName = null;
                 searchFocused = true;
@@ -294,6 +307,7 @@ public final class ClickGui extends Screen {
         if (!moduleSearch.isEmpty() && searchW >= 64) {
             hits.add(new Hit(searchX + searchW - 19, searchY + 2, 17, 19, event -> {
                 moduleSearch = "";
+                invalidateModuleCache();
                 moduleScroll = 0;
                 selectedModuleName = null;
                 searchFocused = true;
@@ -307,26 +321,28 @@ public final class ClickGui extends Screen {
         g.drawString(font, fit(subtitle, Math.max(60, listW - 92)),
                 listX + 10, contentTop + 32, MUTED, false);
         int filterW = 58;
-        int filterX = detailX - filterW - 8;
+        int filterX = frameX + frameW - 9 - filterW - 12;
         pill(g, filterX, contentTop + 28, filterW, 16,
                 activeOnly ? 0xFF49331F : 0xFF252832,
                 activeOnly ? "ACTIVE" : "ALL", activeOnly ? GOLD : MUTED);
         hits.add(new Hit(filterX, contentTop + 27, filterW, 18, event -> {
             activeOnly = !activeOnly;
+            invalidateModuleCache();
             moduleScroll = 0;
             selectedModuleName = null;
         }, null));
-        g.fill(listX + 9, contentTop + 40, detailX - 9, contentTop + 41, 0xFF37323A);
+        g.fill(listX + 9, contentTop + 40, frameX + frameW - 18, contentTop + 41, 0xFF30343E);
 
-        int columns = listW >= 360 ? 2 : 1;
-        int gapX = 8;
+        int gapX = 9;
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        int preferredCardWidth = appearance == null ? 280 : appearance.moduleWidth.i();
+        int columns = listW >= Math.max(440, preferredCardWidth * 2 + gapX + 20) ? 2 : 1;
         int cardW = Math.max(70, (listW - 12 - (columns - 1) * gapX) / columns);
         int rows = (modules.size() + columns - 1) / columns;
         int visibleHeight = contentBottom - listTop - 6;
         int contentHeight = rows * (cardHeight + cardGap);
         moduleScroll = clamp(moduleScroll, 0, Math.max(0, contentHeight - visibleHeight));
 
-        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
         boolean descriptions = (appearance == null || appearance.showDescriptions.on()) && cardW >= 175;
         g.enableScissor(listX + 2, listTop, detailX - 2, contentBottom - 4);
         for (int i = 0; i < modules.size(); i++) {
@@ -338,40 +354,48 @@ public final class ClickGui extends Screen {
             if (y + cardHeight < listTop || y > contentBottom - 4) continue;
 
             boolean selected = module.name.equals(selectedModuleName);
-            boolean hover = mx >= x && mx < x + cardW && my >= y && my < y + cardHeight;
-            int bg = selected ? SELECTED : (hover ? HOVER : CARD);
+            boolean hovered = mx >= x && mx < x + cardW && my >= y && my < y + cardHeight;
+            float smoothing = lowEffects ? 1.0f : Math.min(1.0f, Math.max(0.0f, delta) * 16.0f);
+            float hover = hoverAnimation.getOrDefault(module.name, 0.0f);
+            hover += ((hovered ? 1.0f : 0.0f) - hover) * smoothing;
+            if (Math.abs(hover - (hovered ? 1.0f : 0.0f)) < 0.01f) hover = hovered ? 1.0f : 0.0f;
+            hoverAnimation.put(module.name, hover);
+
+            float toggle = toggleAnimation.getOrDefault(module.name, module.enabled ? 1.0f : 0.0f);
+            toggle += ((module.enabled ? 1.0f : 0.0f) - toggle) * smoothing;
+            if (Math.abs(toggle - (module.enabled ? 1.0f : 0.0f)) < 0.01f) toggle = module.enabled ? 1.0f : 0.0f;
+            toggleAnimation.put(module.name, toggle);
+
+            int base = selected ? SELECTED : CARD;
+            int bg = blend(base, HOVER, hover * (selected ? 0.30f : 0.82f));
+            if (module.enabled && !selected) bg = blend(bg, 0xFF3B2028, 0.22f);
             rounded(g, x, y, cardW, cardHeight, bg);
-            if (selected) {
-                border(g, x, y, cardW, cardHeight, 1, 0xFF76552D);
-                g.fill(x, y + 7, x + 2, y + cardHeight - 7, GOLD);
-            } else if (module.enabled) {
-                g.fill(x, y + 7, x + 2, y + cardHeight - 7, CRIMSON);
+            border(g, x, y, cardW, cardHeight, 1,
+                    selected ? GOLD_DARK : (module.enabled ? blend(CRIMSON, bg, 0.42f) : 0xFF303540));
+            if (module.enabled || selected) {
+                g.fill(x + 1, y + 6, x + 3, y + cardHeight - 6,
+                        selected ? GOLD : CRIMSON);
             }
-            g.fill(x + 7, y + 1, x + cardW - 7, y + 2,
-                    module.enabled ? 0x667B4B43 : 0x333C414D);
 
             int switchX = x + cardW - 34;
-            int switchY = y + cardHeight - 21;
-            int gearX = x + cardW - 58;
-            int gearY = switchY + 1;
-            int favoriteX = x + cardW - 25;
-            int favoriteY = y + 8;
-            int titleSpace = cardW >= 190 ? cardW - 96 : cardW - 58;
+            int switchY = y + (cardHeight - 14) / 2;
+            int gearX = x + cardW - 82;
+            int gearY = y + (cardHeight - 17) / 2;
+            int favoriteX = x + cardW - 106;
+            int favoriteY = gearY;
+            int titleSpace = Math.max(48, cardW - 124);
 
             g.drawString(font, fit(module.name, titleSpace),
-                    x + 11, y + (descriptions ? 8 : 13), module.enabled ? GOLD : TEXT, true);
+                    x + 12, y + (descriptions ? 7 : 13), module.enabled ? GOLD : TEXT, true);
             if (descriptions) {
-                g.drawString(font, fit(module.description, cardW - 22),
-                        x + 11, y + 24, MUTED, false);
+                g.drawString(font, fit(module.description, Math.max(45, cardW - 126)),
+                        x + 12, y + 23, MUTED, false);
             }
-            pill(g, gearX, gearY, 18, 14, 0xFF292C35, "...", MUTED);
-            pill(g, favoriteX, favoriteY, 17, 16,
-                    module.favorite ? 0xFF49351F : 0xFF252832,
+            pill(g, favoriteX, favoriteY, 18, 17,
+                    module.favorite ? 0xFF49351F : 0xFF242832,
                     module.favorite ? "★" : "☆", module.favorite ? GOLD : MUTED);
-            drawSwitch(g, switchX, switchY, module.enabled);
-            String state = module.enabled ? "ON" : "OFF";
-            g.drawString(font, state, x + 11, y + cardHeight - 16,
-                    module.enabled ? GOLD : MUTED, false);
+            pill(g, gearX, gearY, 18, 17, 0xFF242832, "⚙", MUTED);
+            drawSwitch(g, switchX, switchY, toggle);
 
             if (y >= listTop && y + cardHeight <= contentBottom - 4) {
                 final Module target = module;
@@ -383,18 +407,21 @@ public final class ClickGui extends Screen {
                         ModuleManager.save();
                     }
                 }, null));
-                hits.add(new Hit(gearX, gearY, 18, 14, event -> {
+                hits.add(new Hit(gearX, gearY, 18, 17, event -> {
                     selectedModuleName = target.name;
                     settingsScroll = 0;
+                    settingsOpen = true;
                     searchFocused = false;
                 }, null));
                 hits.add(new Hit(switchX - 2, switchY - 3, 33, 20, event -> {
                     selectedModuleName = target.name;
                     target.toggle();
+                    invalidateModuleCache();
                     ModuleManager.save();
                 }, null));
-                hits.add(new Hit(favoriteX - 1, favoriteY - 1, 19, 18, event -> {
+                hits.add(new Hit(favoriteX - 1, favoriteY - 1, 20, 19, event -> {
                     target.favorite = !target.favorite;
+                    invalidateModuleCache();
                     ModuleManager.save();
                 }, null));
             }
@@ -402,22 +429,37 @@ public final class ClickGui extends Screen {
         g.disableScissor();
 
         if (modules.isEmpty()) {
-            rounded(g, listX + 9, listTop + 8, Math.max(4, listW - 18), 54, CARD);
+            rounded(g, listX + 9, listTop + 8, Math.max(4, listW - 18), 64, CARD);
             g.drawCenteredString(font, "NO MODULES FOUND",
-                    listX + listW / 2, listTop + 20, MUTED);
-            g.drawCenteredString(font, "Try another search or category.",
-                    listX + listW / 2, listTop + 34, 0xFF77736D);
+                    listX + listW / 2, listTop + 19, MUTED);
+            g.drawCenteredString(font, moduleSearch.isBlank()
+                            ? "Pin modules with the star to build your Favorites."
+                            : "Try another search or clear the current filter.",
+                    listX + listW / 2, listTop + 34, 0xFF777D88);
         }
     }
 
     private List<Module> visibleModules() {
         String query = moduleSearch.trim().toLowerCase(Locale.ROOT);
-        return ModuleManager.in(selectedCategory).stream()
-                .filter(module -> !activeOnly || module.enabled)
-                .filter(module -> query.isEmpty()
-                        || module.name.toLowerCase(Locale.ROOT).contains(query)
-                        || module.description.toLowerCase(Locale.ROOT).contains(query))
-                .toList();
+        if (moduleCacheDirty || cachedCategory != selectedCategory
+                || !java.util.Objects.equals(cachedSearch, query)
+                || cachedActiveOnly != activeOnly) {
+            moduleCache = ModuleManager.in(selectedCategory).stream()
+                    .filter(module -> !activeOnly || module.enabled)
+                    .filter(module -> query.isEmpty()
+                            || module.name.toLowerCase(Locale.ROOT).contains(query)
+                            || module.description.toLowerCase(Locale.ROOT).contains(query))
+                    .toList();
+            cachedCategory = selectedCategory;
+            cachedSearch = query;
+            cachedActiveOnly = activeOnly;
+            moduleCacheDirty = false;
+        }
+        return moduleCache;
+    }
+
+    private void invalidateModuleCache() {
+        moduleCacheDirty = true;
     }
 
     private void appendSearchKey(int key) {
@@ -437,6 +479,7 @@ public final class ClickGui extends Screen {
         }
         if (value != 0 && moduleSearch.length() < 32) {
             moduleSearch += value;
+            invalidateModuleCache();
             moduleScroll = 0;
             selectedModuleName = null;
         }
@@ -452,13 +495,17 @@ public final class ClickGui extends Screen {
             return;
         }
 
-        int panelX = detailX + 8;
+        int panelW = Math.max(84, Math.min(760, detailW - 16));
+        int panelX = detailX + Math.max(8, (detailW - panelW) / 2);
         int panelY = contentTop + 8;
-        int panelW = Math.max(84, detailW - 16);
         rounded(g, panelX, panelY, panelW, 84, 0xFF1E2029);
         g.fill(panelX, panelY + 7, panelX + 2, panelY + 77, GOLD);
-        g.drawString(font, selectedCategory.label.toUpperCase(Locale.ROOT) + "  /  MODULE",
-                panelX + 12, panelY + 9, MUTED, false);
+        g.drawString(font, "<  BACK TO MODULES",
+                panelX + 12, panelY + 9, GOLD, true);
+        hits.add(new Hit(panelX + 8, panelY + 4, 132, 22, event -> {
+            settingsOpen = false;
+            settingsScroll = 0;
+        }, null));
         g.drawString(font, fit(module.name, panelW - 132),
                 panelX + 12, panelY + 25, GOLD, true);
         g.drawString(font, fit(module.description, panelW - 48),
@@ -510,17 +557,17 @@ public final class ClickGui extends Screen {
         }, null));
 
         int configY = settingsTop - 16;
-        g.drawString(font, "SETTINGS", detailX + 14, configY, GOLD, true);
+        g.drawString(font, "CUSTOMIZE MODULE", panelX + 6, configY, GOLD, true);
         String settingCount = module.settings.size() + " OPTIONS";
-        if (detailW > 220) g.drawString(font, settingCount,
-                detailX + detailW - 14 - font.width(settingCount), configY, MUTED, false);
-        g.fill(detailX + 12, configY + 13, frameX + frameW - 20,
-                configY + 14, 0xFF413641);
+        g.drawString(font, settingCount,
+                panelX + panelW - 6 - font.width(settingCount), configY, MUTED, false);
+        g.fill(panelX + 4, configY + 13, panelX + panelW - 4,
+                configY + 14, 0xFF30343E);
 
         if (module.settings.isEmpty()) {
-            rounded(g, detailX + 10, settingsTop + 8, detailW - 20, 42, CARD);
-            g.drawString(font, "No configurable settings.", detailX + 21,
-                    settingsTop + 23, MUTED, false);
+            rounded(g, panelX + 10, settingsTop + 8, panelW - 20, 42, CARD);
+            g.drawString(font, "No extra options for this module. Its toggle and keybind are still customizable.",
+                    panelX + 21, settingsTop + 23, MUTED, false);
             return;
         }
 
@@ -529,12 +576,12 @@ public final class ClickGui extends Screen {
         int viewportHeight = contentBottom - settingsTop - 6;
         settingsScroll = clamp(settingsScroll, 0, Math.max(0, contentHeight - viewportHeight));
 
-        g.enableScissor(detailX + 5, settingsTop, frameX + frameW - 13, contentBottom - 4);
+        g.enableScissor(panelX + 5, settingsTop, panelX + panelW - 5, contentBottom - 4);
         int y = settingsTop - settingsScroll;
         for (Object setting : module.settings) {
             int h = settingHeight(setting);
             if (y + h >= settingsTop && y <= contentBottom - 4) {
-                drawSetting(g, module, setting, detailX + 10, y, detailW - 20);
+                drawSetting(g, module, setting, panelX + 10, y, panelW - 20);
             }
             y += h + SET_GAP;
         }
@@ -658,13 +705,19 @@ public final class ClickGui extends Screen {
     }
 
     private void drawSwitch(GuiGraphics g, int x, int y, boolean on) {
-        int track = on ? blend(CRIMSON, 0xFF100F15, 0.18f) : 0xFF171A22;
-        rounded(g, x - 1, y - 1, 31, 16, on ? 0x664A3020 : 0x55383D49);
+        drawSwitch(g, x, y, on ? 1.0f : 0.0f);
+    }
+
+    private void drawSwitch(GuiGraphics g, int x, int y, float progress) {
+        float p = Math.max(0.0f, Math.min(1.0f, progress));
+        int track = blend(0xFF171A22, blend(CRIMSON, 0xFF100F15, 0.18f), p);
+        rounded(g, x - 1, y - 1, 31, 16, blend(0x55383D49, 0x664A3020, p));
         rounded(g, x, y, 29, 14, track);
-        border(g, x, y, 29, 14, 1, on ? GOLD_DARK : 0xFF343945);
-        int knobX = on ? x + 16 : x + 2;
-        rounded(g, knobX, y + 2, 10, 10, on ? GOLD : 0xFF858B96);
-        if (on) g.fill(knobX + 2, y + 3, knobX + 8, y + 4, 0xFFFFE6B0);
+        border(g, x, y, 29, 14, 1, blend(0xFF343945, GOLD_DARK, p));
+        int knobX = x + 2 + Math.round(14 * p);
+        int knob = blend(0xFF858B96, GOLD, p);
+        rounded(g, knobX, y + 2, 10, 10, knob);
+        if (p > 0.85f) g.fill(knobX + 2, y + 3, knobX + 8, y + 4, 0xFFFFE6B0);
     }
 
     private void drawActionButton(GuiGraphics g, int x, int y, int w, int h,
@@ -809,7 +862,9 @@ public final class ClickGui extends Screen {
         int y = frameY + frameH - 23;
         g.fill(frameX + 10, y - 5, frameX + frameW - 10, y - 4, 0xFF39323A);
         String left = "CLOCKWORK  /  MECHANICAL INTERFACE";
-        String right = "SELECT  ·  RIGHT-CLICK TOGGLE  ·  ★ PIN FAVOURITE  ·  / SEARCH";
+        String right = settingsOpen
+                ? "SCROLL TO CUSTOMIZE  ·  ESC / BACK TO RETURN"
+                : "CLICK GEAR TO CUSTOMIZE  ·  STAR TO PIN  ·  / SEARCH";
         String fitted = fit(right, frameW - 24 - font.width(left) - 10);
         g.drawString(font, left, frameX + 12, y, MUTED, false);
         g.drawString(font, fitted, frameX + frameW - 12 - font.width(fitted), y, MUTED, false);
@@ -886,11 +941,13 @@ public final class ClickGui extends Screen {
             } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
                 if (!moduleSearch.isEmpty()) {
                     moduleSearch = moduleSearch.substring(0, moduleSearch.length() - 1);
+                    invalidateModuleCache();
                     moduleScroll = 0;
                     selectedModuleName = null;
                 }
             } else if (key == GLFW.GLFW_KEY_DELETE) {
                 moduleSearch = "";
+                invalidateModuleCache();
                 moduleScroll = 0;
                 selectedModuleName = null;
             } else {
@@ -900,6 +957,11 @@ public final class ClickGui extends Screen {
         }
         if (key == GLFW.GLFW_KEY_SLASH) {
             searchFocused = true;
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && settingsOpen) {
+            settingsOpen = false;
+            settingsScroll = 0;
             return true;
         }
         if (key == GLFW.GLFW_KEY_RIGHT_SHIFT || key == GLFW.GLFW_KEY_ESCAPE) {
