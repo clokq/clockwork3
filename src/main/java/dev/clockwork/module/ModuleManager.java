@@ -60,6 +60,9 @@ public final class ModuleManager {
     }
 
     public static List<Module> in(Category category) {
+        if (category == Category.ALL) return List.copyOf(MODULES);
+        if (category == Category.FAVORITES)
+            return MODULES.stream().filter(module -> module.favorite).toList();
         return MODULES.stream().filter(module -> module.category == category).toList();
     }
 
@@ -87,6 +90,7 @@ public final class ModuleManager {
         for (Module module : MODULES) {
             JsonObject state = new JsonObject();
             state.addProperty("enabled", module.enabled);
+            state.addProperty("favorite", module.favorite);
             state.addProperty("keybind", module.keybind);
             for (Setting<?> setting : module.settings) setting.save(state);
             root.add(module.name, state);
@@ -119,6 +123,10 @@ public final class ModuleManager {
             for (Module module : MODULES) {
                 if (!root.has(module.name) || !root.get(module.name).isJsonObject()) continue;
                 JsonObject state = root.getAsJsonObject(module.name);
+                if (state.has("favorite") && state.get("favorite").isJsonPrimitive()) {
+                    try { module.favorite = state.get("favorite").getAsBoolean(); }
+                    catch (RuntimeException ignored) { module.favorite = false; }
+                }
                 if (state.has("keybind") && state.get("keybind").isJsonPrimitive()) {
                     try {
                         int key = state.get("keybind").getAsInt();
