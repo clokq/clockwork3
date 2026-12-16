@@ -630,8 +630,13 @@ public final class ClickGui extends Screen {
     }
 
     private void drawSwitch(GuiGraphics g, int x, int y, boolean on) {
-        rounded(g, x, y, 29, 14, on ? CRIMSON : TRACK);
-        rounded(g, on ? x + 16 : x + 2, y + 2, 10, 10, on ? GOLD : 0xFF777A82);
+        int track = on ? blend(CRIMSON, 0xFF100F15, 0.18f) : 0xFF171A22;
+        rounded(g, x - 1, y - 1, 31, 16, on ? 0x664A3020 : 0x55383D49);
+        rounded(g, x, y, 29, 14, track);
+        border(g, x, y, 29, 14, 1, on ? GOLD_DARK : 0xFF343945);
+        int knobX = on ? x + 16 : x + 2;
+        rounded(g, knobX, y + 2, 10, 10, on ? GOLD : 0xFF858B96);
+        if (on) g.fill(knobX + 2, y + 3, knobX + 8, y + 4, 0xFFFFE6B0);
     }
 
     private void drawActionButton(GuiGraphics g, int x, int y, int w, int h,
