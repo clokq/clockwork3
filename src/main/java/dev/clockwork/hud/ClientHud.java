@@ -51,6 +51,32 @@ public final class ClientHud {
             }
         }
 
+        dev.clockwork.module.impl.PerformanceHudModule systemHud =
+                find(dev.clockwork.module.impl.PerformanceHudModule.class);
+        if (systemHud != null && systemHud.enabled) {
+            List<String> lines = new ArrayList<>();
+            if (systemHud.showFps.on()) lines.add("FPS: " + client.getFps());
+            if (systemHud.showPing.on()) {
+                var connection = client.getConnection();
+                var playerInfo = connection == null ? null
+                        : connection.getPlayerInfo(client.player.getUUID());
+                lines.add("Ping: " + (playerInfo == null ? "N/A" : playerInfo.getLatency() + " ms"));
+            }
+            if (systemHud.showMemory.on()) {
+                Runtime runtime = Runtime.getRuntime();
+                long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+                long maxMb = runtime.maxMemory() / (1024L * 1024L);
+                lines.add("Memory: " + usedMb + " / " + maxMb + " MB");
+            }
+            if (!lines.isEmpty()) {
+                int panelWidth = 164;
+                int panelHeight = 22 + lines.size() * 12;
+                int[] p = position(systemHud.anchor.value, panelWidth, panelHeight, graphics);
+                panel(graphics, p[0], p[1], panelWidth, panelHeight,
+                        "SYSTEM STATUS", lines, accent, systemHud.opacity.f());
+            }
+        }
+
         CombatHudModule combat = find(CombatHudModule.class);
         if (combat != null && combat.enabled) {
             List<String> lines = new ArrayList<>();
