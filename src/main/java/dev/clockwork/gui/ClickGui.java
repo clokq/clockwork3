@@ -253,6 +253,7 @@ public final class ClickGui extends Screen {
             hits.add(new Hit(navX + 3, rowY, right - navX - 6, 32, event -> {
                 selectedCategory = target;
                 settingsOpen = false;
+                searchFocused = false;
                 invalidateModuleCache();
                 List<Module> next = ModuleManager.in(target);
                 selectedModuleName = next.isEmpty() ? null : next.get(0).name;
@@ -402,6 +403,7 @@ public final class ClickGui extends Screen {
                 hits.add(new Hit(x, y, cardW, cardHeight, event -> {
                     selectedModuleName = target.name;
                     settingsScroll = 0;
+                    searchFocused = false;
                     if (event.button() == 1) {
                         target.toggle();
                         invalidateModuleCache();
@@ -416,12 +418,14 @@ public final class ClickGui extends Screen {
                 }, null));
                 hits.add(new Hit(switchX - 2, switchY - 3, 33, 20, event -> {
                     selectedModuleName = target.name;
+                    searchFocused = false;
                     target.toggle();
                     invalidateModuleCache();
                     ModuleManager.save();
                 }, null));
                 hits.add(new Hit(favoriteX - 1, favoriteY - 1, 20, 19, event -> {
                     target.favorite = !target.favorite;
+                    searchFocused = false;
                     invalidateModuleCache();
                     ModuleManager.save();
                 }, null));
@@ -958,7 +962,7 @@ public final class ClickGui extends Screen {
             }
             return true;
         }
-        if (key == GLFW.GLFW_KEY_SLASH) {
+        if (key == GLFW.GLFW_KEY_SLASH && !settingsOpen) {
             searchFocused = true;
             return true;
         }
