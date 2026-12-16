@@ -73,7 +73,10 @@ public final class SusChunkFinder extends Module {
             lastWorld = mc.level;
         }
 
-        if (++ticks % scanDelay.i() != 0) return;
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        int effectiveDelay = appearance == null ? scanDelay.i()
+                : appearance.effectiveScanDelay(scanDelay.i());
+        if (++ticks % effectiveDelay != 0) return;
 
         int playerChunkX = mc.player.chunkPosition().x;
         int playerChunkZ = mc.player.chunkPosition().z;
