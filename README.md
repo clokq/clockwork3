@@ -107,3 +107,5 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Module search results are cached and invalidated on actual filter changes, reducing repeated per-frame stream/list allocation.
 - Hover and switch transitions are eased per visible module. Reduce GUI Effects and Performance preset disable animation work for low-end systems.
 - Window size is proportional to the active game viewport. Card density and row height remain adjustable in Appearance.
+
+<!-- isolated build validation -->
