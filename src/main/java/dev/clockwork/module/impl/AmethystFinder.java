@@ -71,7 +71,10 @@ public final class AmethystFinder extends Module {
         }
 
         ticks++;
-        if (ticks % scanDelay.i() != 0) return;
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        int effectiveDelay = appearance == null ? scanDelay.i()
+                : appearance.effectiveScanDelay(scanDelay.i());
+        if (ticks % effectiveDelay != 0) return;
 
         int playerChunkX = mc.player.chunkPosition().x;
         int playerChunkZ = mc.player.chunkPosition().z;
@@ -105,7 +108,8 @@ public final class AmethystFinder extends Module {
         int minY = Math.max(mc.level.getMinY(), -58);
         int maxY = Math.min(mc.level.getMaxY(), 32);
         double rangeSq = range.get() * range.get();
-        int limit = markerLimit.i();
+        int limit = appearance == null ? markerLimit.i()
+                : appearance.effectiveEspCap(markerLimit.i());
 
         scan:
         for (int y = minY; y < maxY; y++) {
@@ -152,13 +156,19 @@ public final class AmethystFinder extends Module {
     public void onWorldRender(PoseStack matrices, MultiBufferSource buffers, Vec3 camera) {
         if (mc.player == null) return;
         double half = markerSize.get(), rangeSq = range.get() * range.get();
+        ClientAppearanceModule appearance = ClientAppearanceModule.INSTANCE;
+        int renderCap = appearance == null ? markerLimit.i()
+                : appearance.effectiveEspCap(markerLimit.i());
+        int rendered = 0;
         for (List<BlockPos> positions : chunkMarkers.values()) {
             for (BlockPos pos : positions) {
+                if (rendered >= renderCap) return;
                 if (pos.distToCenterSqr(mc.player.position()) > rangeSq) continue;
                 AABB box = new AABB(pos).inflate(half);
                 RenderUtil.box(matrices, buffers, box,
                         color.r(), color.g(), color.b(), color.alpha,
                         0.0f, true, false, false);
+                rendered++;
             }
         }
     }
