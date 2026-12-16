@@ -88,3 +88,11 @@ CLOCK CLIENT does not include anti-cheat bypasses, hidden-chunk extraction, auto
 - Use the `ALL` / `ACTIVE` filter to show every module or only enabled modules.
 - Press Backspace to remove the last character, Delete to clear the search, and Enter or Escape to stop typing.
 - The settings panel follows the filtered results, and the GUI shows a clear empty state when nothing matches.
+
+
+## ClickGUI refresh
+- Expanded three-panel control center with more breathing room, clearer header hierarchy, improved module card sizing, and a refined mechanical theme.
+- Added an All Modules library and a Favorites library.
+- Pin any module with the star on its card or settings panel; favourites persist in `config/clockwork.json`.
+- Added Clockwork, Crimson, Ice, Violet, Emerald, and Custom accent themes.
+- GUI effects are enabled by default; Performance mode and Reduce GUI Effects remain available.
